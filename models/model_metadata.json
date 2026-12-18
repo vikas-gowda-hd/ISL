@@ -1,0 +1,38 @@
+{
+  "trained_utc": "2026-12-18T13:53:57.941511+00:00",
+  "model_type": "IsolationForest",
+  "n_estimators": 200,
+  "contamination": 0.05,
+  "random_state": 42,
+  "feature_names": [
+    "altitude_km",
+    "velocity_kmh",
+    "inclination_deg",
+    "eccentricity",
+    "mean_motion_rev_day",
+    "bstar",
+    "altitude_rate_km_day",
+    "time_gap_days",
+    "Kp",
+    "F10_7_sfu",
+    "Dst_nT",
+    "solar_wind_speed_km_s"
+  ],
+  "n_training_records": 748,
+  "n_holdout_records": 187,
+  "n_total_scored": 935,
+  "n_train_anomalies": 38,
+  "n_hold_anomalies": 18,
+  "n_baseline_anomalies": 339,
+  "data_date_range": {
+    "start": "1998-11-20 07:58:35+00:00",
+    "end": "1999-08-22 05:43:05+00:00"
+  },
+  "limitations": [
+    "Unsupervised model \u2014 no labeled ground truth available.",
+    "Anomaly scores indicate statistical deviation, not spacecraft faults.",
+    "Model trained on orbital estimation data (TLE), not telemetry.",
+    "Space-weather features are daily averages, not epoch-exact measurements.",
+    "Early ISS assembly period (1998-1999) includes planned manoeuvres."
+  ]
+}

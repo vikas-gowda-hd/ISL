@@ -1,0 +1,33 @@
+{
+  "archive": "IAU CPS SatChecker",
+  "version": "1.9.0",
+  "inputs": {
+    "sat.json": {
+      "sha256": "a6a7d9c047a85a17551c64222387f1cc6c5e235344416aaf8f4ba3f93e39113c",
+      "url": "https://satchecker.cps.iau.org/tools/get-tle-data/?id=25544&id_type=catalog"
+    },
+    "omni2_2024.dat": {
+      "sha256": "41f3b5891ce3f1220719d5c1ea808f3014f28a1704557d3363eefb5ee7c249b1",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2024.dat"
+    },
+    "omni2_2025.dat": {
+      "sha256": "0c1cbad73ad812883a4c1ab49fbe30dda842d65efb89f5c0ea9f3447f9f52a5b",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2025.dat"
+    },
+    "omni2_2026.dat": {
+      "sha256": "30739530db2e47abd32cfd63418b88881c1301aa4e9d02f999df3974b568a221",
+      "url": "https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/omni2_2026.dat"
+    }
+  },
+  "selected_before_dedup": 4673,
+  "unique_precise_epochs": 3068,
+  "exclusive_epoch_end": "2026-12-18 00:00:00 UTC",
+  "collection_cutoff": "2026-12-18 13:54:00 UTC",
+  "events_catalog": "data/witness/events.csv — curated NASA/ESA operational ISS milestone dates used for contextual review tables (not hashed inside snapshot outputs).",
+  "rule": "Earliest SatChecker collection per exact TLE epoch. Keep the first sorted source for ties.",
+  "daily_weather": "Arithmetic means of valid hourly entries with at least 18 valid hours per variable. Kp divided by 10. Missing stays blank.",
+  "outputs": {
+    "weather.csv": "abe2af97751839c4506e108ee21957fc92ffc227323a92b6508889ffa77fe76b",
+    "orbits.csv": "9087e049ddd1b62c86a54814841410a11e269a6198e47cee452b16c91fdd8298"
+  }
+}

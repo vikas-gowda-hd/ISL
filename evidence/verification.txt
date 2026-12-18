@@ -1,0 +1,6 @@
+Reference system: Linux x86_64, CPython 3.12.16
+The 41 supplied tests and 29 additional tests passed in a clean environment.
+Checks include the bundled input and evidence hashes, exact historical flag membership, time splits, orbital geometry cross-checks, perturbation controls, coverage calculations, all 16 Streamlit pages, camera simulation and the review-to-replay interaction.
+The 13 CSVs from two runs of benchmark.py were byte-identical. Performance timings are specific to the host.
+The browser checks used headless Chromium. The two geographic map pages loaded their world outline from the local server.
+The 5-case HTML demonstration was tested with network access disabled. No camera, Windows or macOS field test is claimed.

@@ -1,0 +1,1073 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbit Witness — ISS (NORAD 25544) Live 3D Orbital Tracker</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#070B12',
+        'on-background': '#E6EDF7',
+        'surface': '#070B12',
+        'on-surface': '#E6EDF7',
+        'surface-container-low': '#0B111C',
+        'surface-container': '#0E1624',
+        'surface-container-high': '#152033',
+        'surface-container-highest': '#1C2A42',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#041D2B',
+        'primary-container': '#0C364F',
+        'on-primary-container': '#BAE6FD',
+        'gold': '#D4AF37',
+        'on-gold': '#1C1600',
+        'gold-container': '#2F2608',
+        'on-gold-container': '#F5E193',
+        'amber': '#F59E0B',
+        'on-amber': '#241500',
+        'amber-container': '#3B2404',
+        'on-amber-container': '#FDE68A',
+        'emerald': '#10B981',
+        'on-emerald': '#022419',
+        'emerald-container': '#063626',
+        'on-emerald-container': '#A7F3D0',
+        'outline': '#64748B',
+        'outline-variant': '#1F2D40',
+        'error': '#F87171',
+        'on-error': '#3B0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'panel-pad': '20px',
+        'edge-inset': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'control-snap': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'control-snap': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'control-snap': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    html, body {
+      background-color: #070B12;
+      color: #E6EDF7;
+      overflow-x: hidden;
+    }
+    /* Custom range scrubber styling using design system tokens */
+    input[type="range"].orbit-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      background: #152033;
+      height: 4px;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"].orbit-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #38BDF8;
+      border: 2px solid #070B12;
+      cursor: pointer;
+    }
+    input[type="range"].orbit-scrubber::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #38BDF8;
+      border: 2px solid #070B12;
+      cursor: pointer;
+    }
+    @keyframes pulse-live {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .animate-live-dot {
+      animation: pulse-live 2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+  <div id="app-root" class="relative min-h-[1024px] w-full bg-surface overflow-hidden flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- FULL-BLEED 3D INTERACTIVE VIEWPORT -->
+    <main class="relative flex-1 min-h-[1024px] w-full overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <canvas id="globe-canvas" class="absolute inset-0 w-full h-full block cursor-grab active:cursor-grabbing" aria-label="Interactive 3D Earth and ISS Orbital Viewport"></canvas>
+
+      <!-- 1. TOP MISSION HEADER (64px sticky glass bar) -->
+      <header class="sticky top-0 z-30 h-16 w-full bg-surface-container/85 backdrop-blur-md border-b border-outline-variant px-gutter-lg flex items-center justify-between gap-gutter-sm">
+        <!-- Left: Gold Orbital Ring Logo + Title + NORAD Badge -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-surface-container-high border border-outline-variant" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="12" cy="12" r="4.5" stroke="#D4AF37" stroke-width="1.5"></circle>
+              <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)" stroke="#D4AF37" stroke-width="1.5"></ellipse>
+              <circle cx="19.5" cy="7.8" r="1.8" fill="#38BDF8"></circle>
+            </svg>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <h1 class="font-headline text-title-sm tracking-wider text-on-surface uppercase whitespace-nowrap" data-design-text-token="title-sm">ORBIT WITNESS</h1>
+            <span class="inline-flex items-center px-gutter-sm py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 font-mono text-mono-sm tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">ISS · NORAD 25544</span>
+          </div>
+        </div>
+
+        <!-- Center: Segmented Mode Switch -->
+        <div data-component-id="tabs-horizontal" data-component-type="tabs" data-component-variant="horizontal" class="hidden lg:flex items-center shrink-0">
+          <div role="tablist" aria-label="Experience mode" class="inline-flex items-center p-gutter-xs rounded-full bg-surface-container-low border border-outline-variant gap-gutter-xs">
+            <button role="tab" id="tab-explorer" aria-selected="true" tabindex="0" type="button" class="px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-primary/50 font-label text-label-sm transition-colors duration-control-snap ease-control-snap whitespace-nowrap">
+              <span data-design-text-token="label-sm">Explorer Mode (Guided)</span>
+            </button>
+            <button role="tab" id="tab-research" aria-selected="false" tabindex="-1" type="button" class="px-gutter-md py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm transition-colors duration-control-snap ease-control-snap hover:text-on-surface whitespace-nowrap">
+              <span data-design-text-token="label-sm">Research Mode (Full Data)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right: Dual Clock + Backend Status Pill + Take 30s Tour -->
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <div class="hidden xl:flex flex-col items-end">
+            <span id="utc-clock" class="font-mono text-mono-sm text-on-surface tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">18 Dec 2026 · 16:28:23 UTC</span>
+            <span id="ist-clock" class="font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap" data-design-text-token="mono-sm">21:58:23 IST</span>
+          </div>
+
+          <div data-component-id="chip-with-icon" data-component-type="chip" data-component-variant="with-icon" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-emerald-container text-on-emerald-container border border-emerald/40 font-mono text-mono-sm tabular-nums whitespace-nowrap">
+            <span class="inline-block w-2 h-2 rounded-full bg-emerald animate-live-dot shrink-0" aria-hidden="true"></span>
+            <span data-design-text-token="mono-sm">SGP4 API · Live · 18ms · TLE Age 11h</span>
+          </div>
+
+          <button id="tour-btn" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold font-label text-label-sm transition-colors duration-control-snap ease-control-snap hover:bg-gold hover:text-on-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold whitespace-nowrap">
+            <span data-design-text-token="label-sm">Take 30s Tour</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- 3. FLOATING LEFT NAVIGATION RAIL (72px collapsible icon rail with tooltips) -->
+      <nav aria-label="Mission workspaces" class="fixed left-edge-inset top-24 z-20 flex flex-col items-center">
+        <div id="left-rail" class="w-[72px] rounded-lg bg-surface-container/85 backdrop-blur-md border border-outline-variant p-gutter-sm flex flex-col items-center gap-gutter-sm transition-all duration-panel-transition ease-panel-transition">
+          <button type="button" data-nav-id="live-globe" aria-label="Live 3D Globe" class="nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center bg-primary-container text-on-primary-container border border-primary/50 transition-colors duration-control-snap ease-control-snap">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">public</span>
+            <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-control-snap absolute left-14 top-1/2 -translate-y-1/2 px-gutter-md py-gutter-xs rounded-sm bg-surface-container-highest border border-outline-variant text-on-surface font-label text-label-sm whitespace-nowrap z-40" data-design-text-token="label-sm">Live 3D Globe</span>
+          </button>
+
+          <button type="button" data-nav-id="pass-replay" aria-label="Pass Replay (Did We Miss It?)" class="nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-control-snap ease-control-snap">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">replay</span>
+            <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-control-snap absolute left-14 top-1/2 -translate-y-1/2 px-gutter-md py-gutter-xs rounded-sm bg-surface-container-highest border border-outline-variant text-on-surface font-label text-label-sm whitespace-nowrap z-40" data-design-text-token="label-sm">Pass Replay (&#34;Did We Miss It?&#34;)</span>
+          </button>
+
+          <button type="button" data-nav-id="change-detector" aria-label="Silent Change Detector" class="nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-control-snap ease-control-snap">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">difference</span>
+            <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-control-snap absolute left-14 top-1/2 -translate-y-1/2 px-gutter-md py-gutter-xs rounded-sm bg-surface-container-highest border border-outline-variant text-on-surface font-label text-label-sm whitespace-nowrap z-40" data-design-text-token="label-sm">Silent Change Detector</span>
+          </button>
+
+          <button type="button" data-nav-id="space-weather" aria-label="Space Weather &amp; Altitude" class="nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-control-snap ease-control-snap">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">wb_sunny</span>
+            <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-control-snap absolute left-14 top-1/2 -translate-y-1/2 px-gutter-md py-gutter-xs rounded-sm bg-surface-container-highest border border-outline-variant text-on-surface font-label text-label-sm whitespace-nowrap z-40" data-design-text-token="label-sm">Space Weather &amp; Altitude</span>
+          </button>
+
+          <button type="button" data-nav-id="two-camera" aria-label="Two-Camera Lab" class="nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-control-snap ease-control-snap">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">videocam</span>
+            <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-control-snap absolute left-14 top-1/2 -translate-y-1/2 px-gutter-md py-gutter-xs rounded-sm bg-surface-container-highest border border-outline-variant text-on-surface font-label text-label-sm whitespace-nowrap z-40" data-design-text-token="label-sm">Two-Camera Lab</span>
+          </button>
+
+          <button type="button" data-nav-id="benchmark" aria-label="Benchmark Report" class="nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-control-snap ease-control-snap">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">analytics</span>
+            <span class="pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-control-snap absolute left-14 top-1/2 -translate-y-1/2 px-gutter-md py-gutter-xs rounded-sm bg-surface-container-highest border border-outline-variant text-on-surface font-label text-label-sm whitespace-nowrap z-40" data-design-text-token="label-sm">Benchmark Report</span>
+          </button>
+
+          <div class="w-8 border-t border-outline-variant my-gutter-xs"></div>
+
+          <button id="rail-collapse-btn" type="button" aria-label="Collapse navigation rail" class="w-10 h-8 rounded-sm flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-control-snap">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">chevron_left</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- 4. FLOATING RIGHT LIVE TELEMETRY GLASS CARD (340px wide, collapsible) -->
+      <aside aria-label="Live ISS Telemetry" class="fixed right-edge-inset top-24 z-20 w-[340px]">
+        <article id="telemetry-card" data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-lg bg-surface-container/85 backdrop-blur-md border border-outline-variant p-panel-pad flex flex-col gap-gutter-lg">
+          <header class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="inline-block w-2 h-2 rounded-full bg-emerald animate-live-dot" aria-hidden="true"></span>
+              <h2 class="font-headline text-label-sm uppercase tracking-wider text-on-surface" data-design-text-token="label-sm">LIVE ISS TELEMETRY</h2>
+            </div>
+            <button id="telemetry-collapse-btn" type="button" aria-label="Collapse telemetry panel" class="w-7 h-7 rounded-sm flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors duration-control-snap">
+              <span id="telemetry-collapse-icon" class="material-symbols-outlined text-title-sm" aria-hidden="true">expand_less</span>
+            </button>
+          </header>
+
+          <div id="telemetry-body" class="flex flex-col gap-gutter-lg">
+            <!-- 2x2 Stat Grid -->
+            <div class="grid grid-cols-2 gap-gutter-md">
+              <div class="rounded-DEFAULT bg-surface-container-low/90 border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Altitude</span>
+                <span id="stat-alt" class="font-mono text-mono-lg text-on-surface tabular-nums" data-design-text-token="mono-lg">418.4 km</span>
+              </div>
+              <div class="rounded-DEFAULT bg-surface-container-low/90 border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Velocity</span>
+                <span id="stat-vel" class="font-mono text-mono-lg text-primary tabular-nums" data-design-text-token="mono-lg">7.66 km/s</span>
+              </div>
+              <div class="rounded-DEFAULT bg-surface-container-low/90 border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Sub-Satellite Point</span>
+                <span id="stat-coords" class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">14.2°N, 74.8°E</span>
+              </div>
+              <div class="rounded-DEFAULT bg-surface-container-low/90 border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Lighting</span>
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="material-symbols-outlined text-title-sm text-gold" aria-hidden="true">light_mode</span>
+                  <span id="stat-lighting" class="font-mono text-mono-md text-gold" data-design-text-token="mono-md">Sunlit</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Research Mode Extended Telemetry (Hidden in Explorer Mode) -->
+            <div id="research-metrics" class="hidden rounded-DEFAULT bg-surface-container-low/90 border border-outline-variant p-gutter-md grid grid-cols-2 gap-gutter-sm">
+              <div class="flex flex-col">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Inclination</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">51.6416°</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Orbital Period</span>
+                <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">92.88 min</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Footprint Dia</span>
+                <span class="font-mono text-mono-sm text-primary tabular-nums" data-design-text-token="mono-sm">4,480 km</span>
+              </div>
+              <div class="flex flex-col">
+                <span class="text-label-sm text-on-surface-variant" data-design-text-token="label-sm">TLE Drift (Δ)</span>
+                <span class="font-mono text-mono-sm text-amber tabular-nums" data-design-text-token="mono-sm">+0.42 km</span>
+              </div>
+            </div>
+
+            <!-- Next Pass Over Bengaluru Mini Card -->
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="rounded-md bg-surface-container-high/80 border border-outline-variant p-gutter-lg flex flex-col gap-gutter-md">
+              <header class="flex items-center justify-between gap-gutter-sm">
+                <h3 id="next-pass-title" class="font-headline text-title-sm text-on-surface" data-design-text-token="title-sm">Next Pass Over Bengaluru</h3>
+                <span class="px-gutter-sm py-gutter-xs rounded-sm bg-gold-container text-on-gold-container font-mono text-mono-sm tabular-nums whitespace-nowrap shrink-0" data-design-text-token="mono-sm">42° Peak</span>
+              </header>
+              <div class="flex items-baseline justify-between gap-gutter-sm">
+                <span id="pass-countdown" class="font-mono text-mono-lg text-primary tabular-nums whitespace-nowrap" data-design-text-token="mono-lg">In 02h 14m 08s</span>
+                <span class="font-mono text-mono-sm text-on-surface-variant tabular-nums whitespace-nowrap shrink-0" data-design-text-token="mono-sm">6m 12s visible</span>
+              </div>
+              <footer>
+                <button id="simulate-pass-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md transition-colors duration-control-snap ease-control-snap hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  <span data-design-text-token="label-md">Simulate Pass in 3D →</span>
+                </button>
+              </footer>
+            </article>
+
+            <!-- Plain-English Insight Banner -->
+            <div class="rounded-DEFAULT bg-primary-container/35 border border-primary/30 p-gutter-md flex items-start gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-sm text-primary shrink-0 mt-0.5" aria-hidden="true">info</span>
+              <p id="insight-banner" class="text-body-sm text-on-surface text-pretty" data-design-text-token="body-sm">
+                Right now, the ISS is passing over the Arabian Sea heading toward Bengaluru at 27,580 km/h.
+              </p>
+            </div>
+          </div>
+        </article>
+      </aside>
+
+      <!-- BOTTOM HUD ROW: Non-overlapping Station Switcher + Playback & Time-Warp Dock -->
+      <div class="fixed bottom-edge-inset inset-x-edge-inset z-20 flex items-end justify-between gap-gutter-lg pointer-events-none">
+        <!-- 5. FLOATING BOTTOM-LEFT STATION & DATA SOURCE SWITCHER -->
+        <section aria-label="Ground station and telemetry source" class="pointer-events-auto shrink-0">
+          <div class="rounded-lg bg-surface-container/85 backdrop-blur-md border border-outline-variant p-gutter-md flex flex-col gap-gutter-sm w-64">
+            <!-- Ground Station Selector -->
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="station-select" class="text-label-sm text-on-surface-variant flex items-center gap-gutter-xs" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-label-md text-gold" aria-hidden="true">location_on</span>
+                <span data-design-text-token="label-sm">Ground Station</span>
+              </label>
+              <select id="station-select" class="w-full rounded-DEFAULT bg-surface-container-low border border-outline-variant text-on-surface font-label text-label-sm px-gutter-md py-gutter-xs focus:border-primary focus:ring-0">
+                <option value="bengaluru">Bengaluru (12.97°N, 77.59°E)</option>
+                <option value="custom">Custom Location...</option>
+                <option value="auto">Auto-Locate Me</option>
+              </select>
+            </div>
+
+            <!-- Data Source Toggle: Live Feed vs Archive Replay -->
+            <div data-component-id="tabs-with-icon" data-component-type="tabs" data-component-variant="with-icon">
+              <div role="tablist" aria-label="Telemetry source" class="grid grid-cols-2 p-gutter-xs rounded-full bg-surface-container-low border border-outline-variant gap-gutter-xs">
+                <button role="tab" id="source-live" aria-selected="true" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-emerald-container text-on-emerald-container font-label text-label-sm transition-colors duration-control-snap ease-control-snap whitespace-nowrap">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">sensors</span>
+                  <span data-design-text-token="label-sm">Live Feed</span>
+                </button>
+                <button role="tab" id="source-archive" aria-selected="false" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm transition-colors duration-control-snap ease-control-snap hover:text-on-surface whitespace-nowrap">
+                  <span class="material-symbols-outlined text-label-md" aria-hidden="true">history</span>
+                  <span data-design-text-token="label-sm">Archive Replay</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2b. FLOATING BOTTOM-CENTER 3D PLAYBACK & TIME-WARP DOCK -->
+        <section aria-label="Orbital playback and camera controls" class="pointer-events-auto mx-auto shrink-0">
+          <div class="rounded-full bg-surface-container/85 backdrop-blur-md border border-outline-variant px-gutter-md py-gutter-sm flex items-center gap-gutter-sm">
+            <!-- Play / Pause & Reset -->
+            <div class="flex items-center gap-gutter-xs">
+              <button id="play-pause-btn" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Pause orbital simulation" class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary text-on-primary transition-colors duration-control-snap ease-control-snap hover:bg-on-primary-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary shrink-0">
+                <span id="play-pause-icon" class="material-symbols-outlined text-title-sm" aria-hidden="true">pause</span>
+              </button>
+
+              <button id="reset-live-btn" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-surface-container-high text-on-surface border border-outline-variant font-label text-label-sm transition-colors duration-control-snap ease-control-snap hover:border-primary hover:text-primary whitespace-nowrap">
+                <span class="material-symbols-outlined text-label-md" aria-hidden="true">refresh</span>
+                <span data-design-text-token="label-sm">Reset to Live</span>
+              </button>
+            </div>
+
+            <div class="h-5 w-px bg-outline-variant"></div>
+
+            <!-- Speed Chips -->
+            <div class="flex items-center gap-gutter-xs" role="group" aria-label="Time warp speed">
+              <button type="button" data-speed="1" aria-pressed="true" class="speed-chip px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-primary font-mono text-mono-sm tabular-nums whitespace-nowrap">
+                <span data-design-text-token="mono-sm">Live 1x</span>
+              </button>
+              <button type="button" data-speed="10" aria-pressed="false" class="speed-chip px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant font-mono text-mono-sm tabular-nums hover:text-on-surface whitespace-nowrap">
+                <span data-design-text-token="mono-sm">10x</span>
+              </button>
+              <button type="button" data-speed="60" aria-pressed="false" class="speed-chip px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant font-mono text-mono-sm tabular-nums hover:text-on-surface whitespace-nowrap">
+                <span data-design-text-token="mono-sm">60x</span>
+              </button>
+              <button type="button" data-speed="300" aria-pressed="false" class="speed-chip px-gutter-sm py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant font-mono text-mono-sm tabular-nums hover:text-on-surface whitespace-nowrap">
+                <span data-design-text-token="mono-sm">300x</span>
+              </button>
+            </div>
+
+            <div class="h-5 w-px bg-outline-variant"></div>
+
+            <!-- Smooth Timeline Scrubber -->
+            <div class="flex items-center w-24 xl:w-32">
+              <input id="orbit-scrubber" type="range" min="0" max="360" value="42" aria-label="Orbital timeline scrubber" class="orbit-scrubber w-full">
+            </div>
+
+            <div class="h-5 w-px bg-outline-variant"></div>
+
+            <!-- Camera View Switch -->
+            <div class="flex items-center p-gutter-xs rounded-full bg-surface-container-low border border-outline-variant gap-gutter-xs" role="group" aria-label="Camera View">
+              <button type="button" data-cam="globe" aria-pressed="true" class="cam-btn px-gutter-sm py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm whitespace-nowrap">
+                <span data-design-text-token="label-sm">Free 3D Globe</span>
+              </button>
+              <button type="button" data-cam="iss" aria-pressed="false" class="cam-btn px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap">
+                <span data-design-text-token="label-sm">Follow ISS</span>
+              </button>
+              <button type="button" data-cam="sky" aria-pressed="false" class="cam-btn px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap">
+                <span data-design-text-token="label-sm">Bengaluru Sky View</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- OPTIONAL 30s TOUR POPOVER (Hidden by default) -->
+      <div id="tour-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-surface/70 backdrop-blur-sm p-gutter-xl" role="dialog" aria-modal="true" aria-labelledby="tour-title">
+        <div class="w-full max-w-md rounded-lg bg-surface-container border border-outline-variant p-panel-pad flex flex-col gap-gutter-lg">
+          <header class="flex items-center justify-between">
+            <h2 id="tour-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">30-Second Mission Tour</h2>
+            <button id="tour-close" type="button" aria-label="Close tour" class="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+              <span class="material-symbols-outlined text-title-sm" aria-hidden="true">close</span>
+            </button>
+          </header>
+          <p class="text-body-md text-on-surface-variant" data-design-text-token="body-md">
+            Drag the 3D globe to inspect the live cyan ISS orbital path. Switch between Explorer Mode for plain-English context and Research Mode for full SGP4 telemetry, or click Simulate Pass in 3D to preview the next Bengaluru overhead flyby.
+          </p>
+          <div class="flex justify-end">
+            <button id="tour-done" type="button" class="px-gutter-lg py-gutter-sm rounded-DEFAULT bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container">
+              <span data-design-text-token="label-md">Got It</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('globe-canvas');
+      const ctx = canvas.getContext('2d');
+
+      // State
+      let width = 1440;
+      let height = 900;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let isPlaying = true;
+      let speedMultiplier = 1;
+      let camMode = 'globe'; // 'globe' | 'iss' | 'sky'
+      let researchMode = false;
+
+      // View rotation (centered on Indian Ocean / Arabian Sea / Bengaluru)
+      let viewLon = 72; // degrees East
+      let viewLat = 16; // degrees North
+      let targetLon = 72;
+      let targetLat = 16;
+      let zoomFactor = 1.0;
+
+      // ISS orbital parameters
+      const INCLINATION = 51.64 * Math.PI / 180;
+      let orbitAngle = 42 * Math.PI / 180; // radians along orbit
+      const BENGALURU = { lat: 12.97, lon: 77.59, name: 'Bengaluru' };
+
+      // Deterministic starfield
+      const stars = [];
+      for (let i = 0; i < 240; i++) {
+        const s1 = Math.sin(i * 12.9898) * 43758.5453;
+        const s2 = Math.sin(i * 78.233) * 43758.5453;
+        const s3 = Math.sin(i * 39.425) * 43758.5453;
+        stars.push({
+          x: s1 - Math.floor(s1),
+          y: s2 - Math.floor(s2),
+          r: (s3 - Math.floor(s3)) * 1.3 + 0.3,
+          a: 0.25 + (s3 - Math.floor(s3)) * 0.55
+        });
+      }
+
+      // Simplified continent polygons [lon, lat] for crisp dark-mode cartography
+      const continents = [
+        // India & South Asia
+        [[68, 24], [72, 21], [77, 8], [80, 13], [86, 20], [90, 22], [88, 27], [78, 32], [72, 30], [68, 24]],
+        // Arabian Peninsula & Middle East
+        [[35, 30], [40, 20], [45, 13], [55, 17], [60, 22], [56, 26], [48, 30], [40, 34], [35, 30]],
+        // Africa
+        [[-17, 15], [-12, 5], [10, 4], [15, -18], [20, -34], [32, -26], [40, -10], [50, 12], [43, 12], [33, 31], [10, 37], [-6, 36], [-17, 15]],
+        // Europe
+        [[-9, 37], [-9, 43], [2, 51], [10, 55], [22, 60], [30, 68], [42, 66], [40, 46], [28, 41], [15, 38], [3, 43], [-9, 37]],
+        // East & Southeast Asia
+        [[90, 22], [98, 16], [103, 2], [108, 12], [114, 22], [122, 31], [120, 40], [135, 44], [142, 52], [130, 62], [95, 65], [75, 58], [78, 32], [90, 22]],
+        // Australia
+        [[114, -22], [122, -17], [136, -12], [145, -16], [153, -28], [148, -38], [136, -35], [116, -34], [114, -22]],
+        // North America
+        [[-165, 62], [-140, 60], [-125, 48], [-117, 32], [-105, 20], [-88, 21], [-80, 25], [-74, 41], [-60, 46], [-78, 62], [-110, 68], [-165, 62]],
+        // South America
+        [[-78, 9], [-81, -5], [-72, -18], [-70, -52], [-64, -40], [-52, -32], [-36, -7], [-50, 1], [-64, 10], [-78, 9]]
+      ];
+
+      // Night-side city light clusters [lon, lat, intensity]
+      const cityLights = [
+        [77.59, 12.97, 1.0], // Bengaluru
+        [72.88, 19.07, 0.95], // Mumbai
+        [77.21, 28.61, 0.95], // Delhi
+        [80.27, 13.08, 0.85], // Chennai
+        [78.48, 17.38, 0.8],  // Hyderabad
+        [55.27, 25.20, 0.9],  // Dubai
+        [46.67, 24.71, 0.75], // Riyadh
+        [31.23, 30.04, 0.9],  // Cairo
+        [28.97, 41.00, 0.85], // Istanbul
+        [2.35, 48.85, 0.9],   // Paris
+        [-0.12, 51.50, 0.9],  // London
+        [13.40, 52.52, 0.8],  // Berlin
+        [37.61, 55.75, 0.85], // Moscow
+        [103.81, 1.35, 0.9],  // Singapore
+        [114.16, 22.31, 0.95],// Hong Kong
+        [121.47, 31.23, 0.95],// Shanghai
+        [139.69, 35.68, 1.0], // Tokyo
+        [-74.00, 40.71, 1.0], // NYC
+        [-118.24, 34.05, 0.9],// LA
+        [-46.63, -23.55, 0.85]// Sao Paulo
+      ];
+
+      function resize() {
+        width = window.innerWidth || 1440;
+        height = window.innerHeight || 900;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      // Project (lat, lon) in degrees to 3D sphere point rotated by viewLon, viewLat
+      function projectPoint(latDeg, lonDeg, radiusScale) {
+        const rScale = radiusScale || 1;
+        const lat = latDeg * Math.PI / 180;
+        const lon = (lonDeg - viewLon) * Math.PI / 180;
+        const vLat = viewLat * Math.PI / 180;
+
+        const x0 = Math.cos(lat) * Math.sin(lon);
+        const y0 = Math.sin(lat);
+        const z0 = Math.cos(lat) * Math.cos(lon);
+
+        // Rotate around X by viewLat
+        const y1 = y0 * Math.cos(vLat) - z0 * Math.sin(vLat);
+        const z1 = y0 * Math.sin(vLat) + z0 * Math.cos(vLat);
+
+        return { x: x0 * rScale, y: -y1 * rScale, z: z1 * rScale };
+      }
+
+      // Compute ISS lat/lon from orbital angle
+      function getOrbitLatLon(theta) {
+        const latRad = Math.asin(Math.sin(INCLINATION) * Math.sin(theta));
+        // Offset ascending node so orbit passes cleanly near Arabian Sea / Bengaluru
+        const nodeLon = 58;
+        const lonRad = Math.atan2(Math.cos(INCLINATION) * Math.sin(theta), Math.cos(theta));
+        let lonDeg = nodeLon + lonRad * 180 / Math.PI;
+        if (lonDeg > 180) lonDeg -= 360;
+        if (lonDeg < -180) lonDeg += 360;
+        return { lat: latRad * 180 / Math.PI, lon: lonDeg };
+      }
+
+      function drawScene() {
+        ctx.clearRect(0, 0, width, height);
+
+        // Deep obsidian space background
+        ctx.fillStyle = '#070B12';
+        ctx.fillRect(0, 0, width, height);
+
+        // Starfield
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          ctx.fillStyle = 'rgba(226, 232, 240, ' + s.a + ')';
+          ctx.beginPath();
+          ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Smooth camera interpolation
+        viewLon += (targetLon - viewLon) * 0.08;
+        viewLat += (targetLat - viewLat) * 0.08;
+
+        const cx = width * 0.48;
+        const cy = height * 0.51;
+        const R = Math.min(width, height) * 0.34 * zoomFactor;
+
+        // Subtle cyan atmospheric rim glow
+        const atmoGrad = ctx.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.14);
+        atmoGrad.addColorStop(0, 'rgba(56, 189, 248, 0.0)');
+        atmoGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
+        atmoGrad.addColorStop(1, 'rgba(7, 11, 18, 0.0)');
+        ctx.fillStyle = atmoGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R * 1.14, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ocean sphere base
+        const sphereGrad = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.3, R * 0.1, cx, cy, R);
+        sphereGrad.addColorStop(0, '#0F1E36');
+        sphereGrad.addColorStop(0.55, '#091324');
+        sphereGrad.addColorStop(1, '#050A14');
+        ctx.fillStyle = sphereGrad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Clip interior of Earth
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+
+        // Graticule grid
+        ctx.strokeStyle = 'rgba(31, 45, 64, 0.55)';
+        ctx.lineWidth = 0.75;
+        for (let lat = -60; lat <= 60; lat += 30) {
+          ctx.beginPath();
+          let started = false;
+          for (let lon = -180; lon <= 180; lon += 6) {
+            const p = projectPoint(lat, lon, 1);
+            if (p.z > 0) {
+              const sx = cx + p.x * R;
+              const sy = cy + p.y * R;
+              if (!started) { ctx.moveTo(sx, sy); started = true; }
+              else ctx.lineTo(sx, sy);
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+        for (let lon = -180; lon < 180; lon += 30) {
+          ctx.beginPath();
+          let started = false;
+          for (let lat = -84; lat <= 84; lat += 6) {
+            const p = projectPoint(lat, lon, 1);
+            if (p.z > 0) {
+              const sx = cx + p.x * R;
+              const sy = cy + p.y * R;
+              if (!started) { ctx.moveTo(sx, sy); started = true; }
+              else ctx.lineTo(sx, sy);
+            } else {
+              started = false;
+            }
+          }
+          ctx.stroke();
+        }
+
+        // Continents
+        ctx.fillStyle = '#111E33';
+        ctx.strokeStyle = '#243652';
+        ctx.lineWidth = 1;
+        for (let c = 0; c < continents.length; c++) {
+          const poly = continents[c];
+          ctx.beginPath();
+          let visiblePts = 0;
+          let started = false;
+          for (let i = 0; i < poly.length; i++) {
+            const p = projectPoint(poly[i][1], poly[i][0], 1);
+            if (p.z > -0.15) visiblePts++;
+            const sx = cx + p.x * R;
+            const sy = cy + p.y * R;
+            if (!started) { ctx.moveTo(sx, sy); started = true; }
+            else ctx.lineTo(sx, sy);
+          }
+          if (visiblePts > 2) {
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // Sunlit terminator curve (subtle warm/cool lighting gradient on eastern/western limb)
+        const termGrad = ctx.createLinearGradient(cx - R, cy - R * 0.4, cx + R, cy + R * 0.4);
+        termGrad.addColorStop(0, 'rgba(56, 189, 248, 0.10)');
+        termGrad.addColorStop(0.45, 'rgba(14, 22, 36, 0.0)');
+        termGrad.addColorStop(0.65, 'rgba(5, 9, 18, 0.48)');
+        termGrad.addColorStop(1, 'rgba(3, 6, 12, 0.72)');
+        ctx.fillStyle = termGrad;
+        ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+        // Night-side city lights
+        for (let i = 0; i < cityLights.length; i++) {
+          const cl = cityLights[i];
+          const p = projectPoint(cl[1], cl[0], 1);
+          if (p.z > 0.05) {
+            const sx = cx + p.x * R;
+            const sy = cy + p.y * R;
+            const glow = ctx.createRadialGradient(sx, sy, 0, sx, sy, 7 * cl[2]);
+            glow.addColorStop(0, 'rgba(245, 185, 66, ' + (0.85 * cl[2]) + ')');
+            glow.addColorStop(1, 'rgba(245, 185, 66, 0)');
+            ctx.fillStyle = glow;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 7 * cl[2], 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // ISS Ground-Visibility Footprint Ring projected on Earth
+        const issGeo = getOrbitLatLon(orbitAngle);
+        const issGround = projectPoint(issGeo.lat, issGeo.lon, 1);
+        if (issGround.z > 0) {
+          ctx.beginPath();
+          const fpRadiusRad = 18 * Math.PI / 180;
+          for (let a = 0; a <= 360; a += 10) {
+            const rad = a * Math.PI / 180;
+            const fLat = issGeo.lat + Math.sin(rad) * 16;
+            const fLon = issGeo.lon + (Math.cos(rad) * 16) / Math.max(0.3, Math.cos(issGeo.lat * Math.PI / 180));
+            const fp = projectPoint(fLat, fLon, 1);
+            const sx = cx + fp.x * R;
+            const sy = cy + fp.y * R;
+            if (a === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+          }
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+        }
+
+        // Bengaluru Ground Station Beacon
+        const bgl = projectPoint(BENGALURU.lat, BENGALURU.lon, 1);
+        if (bgl.z > 0) {
+          const bx = cx + bgl.x * R;
+          const by = cy + bgl.y * R;
+          // Sky visibility cone
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx - 16, by - 30);
+          ctx.lineTo(bx + 16, by - 30);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(212, 175, 55, 0.14)';
+          ctx.fill();
+
+          // Beacon dot
+          ctx.beginPath();
+          ctx.arc(bx, by, 4.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#D4AF37';
+          ctx.fill();
+          ctx.strokeStyle = '#070B12';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Station label
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#F5E193';
+          ctx.fillText('BENGALURU (12.97°N, 77.59°E)', bx + 10, by + 4);
+        }
+
+        ctx.restore(); // End Earth clip
+
+        // Crisp Earth limb rim
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.25;
+        ctx.stroke();
+
+        // 3D Orbital Path (Back half first, then front half)
+        const orbitAltScale = 1.11;
+        function drawOrbitSegment(frontOnly) {
+          ctx.beginPath();
+          let drawing = false;
+          for (let deg = 0; deg <= 360; deg += 3) {
+            const g = getOrbitLatLon(deg * Math.PI / 180);
+            const p = projectPoint(g.lat, g.lon, orbitAltScale);
+            const isFront = p.z > 0;
+            if (isFront === frontOnly) {
+              const sx = cx + p.x * R;
+              const sy = cy + p.y * R;
+              if (!drawing) { ctx.moveTo(sx, sy); drawing = true; }
+              else ctx.lineTo(sx, sy);
+            } else {
+              drawing = false;
+            }
+          }
+          ctx.strokeStyle = frontOnly ? '#38BDF8' : 'rgba(56, 189, 248, 0.22)';
+          ctx.lineWidth = frontOnly ? 2.2 : 1.2;
+          ctx.stroke();
+        }
+        drawOrbitSegment(false);
+        drawOrbitSegment(true);
+
+        // Prior/Outdated TLE comparison arc (Warm Amber) when in Research Mode
+        if (researchMode) {
+          ctx.beginPath();
+          let drawing = false;
+          for (let deg = 0; deg <= 360; deg += 4) {
+            const g = getOrbitLatLon((deg + 4) * Math.PI / 180);
+            const p = projectPoint(g.lat + 1.1, g.lon - 1.5, orbitAltScale * 0.992);
+            if (p.z > 0) {
+              const sx = cx + p.x * R;
+              const sy = cy + p.y * R;
+              if (!drawing) { ctx.moveTo(sx, sy); drawing = true; }
+              else ctx.lineTo(sx, sy);
+            } else drawing = false;
+          }
+          ctx.setLineDash([4, 4]);
+          ctx.strokeStyle = 'rgba(245, 158, 11, 0.7)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+
+        // ISS 3D Spacecraft Marker
+        const issP = projectPoint(issGeo.lat, issGeo.lon, orbitAltScale);
+        if (issP.z > -0.2) {
+          const ix = cx + issP.x * R;
+          const iy = cy + issP.y * R;
+
+          // Live Line-of-Sight Beam to Bengaluru when within 28° angular distance
+          const dLat = issGeo.lat - BENGALURU.lat;
+          const dLon = issGeo.lon - BENGALURU.lon;
+          const distDeg = Math.sqrt(dLat * dLat + dLon * dLon);
+          if (bgl.z > 0 && distDeg < 28) {
+            const bx = cx + bgl.x * R;
+            const by = cy + bgl.y * R;
+            ctx.beginPath();
+            ctx.moveTo(bx, by);
+            ctx.lineTo(ix, iy);
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 4]);
+            ctx.stroke();
+            ctx.setLineDash([]);
+          }
+
+          // ISS Glow halo
+          const issHalo = ctx.createRadialGradient(ix, iy, 2, ix, iy, 18);
+          issHalo.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+          issHalo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+          ctx.fillStyle = issHalo;
+          ctx.beginPath();
+          ctx.arc(ix, iy, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Detailed ISS solar wings & truss vector
+          ctx.save();
+          ctx.translate(ix, iy);
+          ctx.rotate(-0.45);
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillRect(-13, -7, 5, 14);
+          ctx.fillRect(8, -7, 5, 14);
+          ctx.fillStyle = '#E6EDF7';
+          ctx.fillRect(-8, -1.5, 16, 3);
+          ctx.fillStyle = '#D4AF37';
+          ctx.beginPath();
+          ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // ISS Callout Tag
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#38BDF8';
+          ctx.fillText('ISS (25544)', ix + 16, iy - 6);
+        }
+
+        // Advance simulation
+        if (isPlaying) {
+          orbitAngle += 0.0012 * speedMultiplier;
+          if (orbitAngle > Math.PI * 2) orbitAngle -= Math.PI * 2;
+          document.getElementById('orbit-scrubber').value = Math.round(orbitAngle * 180 / Math.PI);
+
+          if (camMode === 'iss') {
+            targetLon = issGeo.lon;
+            targetLat = issGeo.lat;
+          }
+
+          // Update live telemetry numbers
+          const latStr = Math.abs(issGeo.lat).toFixed(1) + '°' + (issGeo.lat >= 0 ? 'N' : 'S');
+          const lonStr = Math.abs(issGeo.lon).toFixed(1) + '°' + (issGeo.lon >= 0 ? 'E' : 'W');
+          document.getElementById('stat-coords').textContent = latStr + ', ' + lonStr;
+          const alt = 418.4 + Math.sin(orbitAngle * 2) * 1.3;
+          document.getElementById('stat-alt').textContent = alt.toFixed(1) + ' km';
+        }
+
+        requestAnimationFrame(drawScene);
+      }
+
+      // Pointer drag to rotate globe
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+      canvas.addEventListener('pointerdown', (e) => {
+        dragging = true;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        if (camMode !== 'globe') {
+          setCameraMode('globe');
+        }
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        targetLon -= dx * 0.35;
+        targetLat = Math.max(-75, Math.min(75, targetLat + dy * 0.35));
+      });
+      window.addEventListener('pointerup', () => { dragging = false; });
+
+      canvas.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        zoomFactor = Math.max(0.75, Math.min(1.6, zoomFactor - e.deltaY * 0.0008));
+      }, { passive: false });
+
+      // UI Controls
+      const tabExplorer = document.getElementById('tab-explorer');
+      const tabResearch = document.getElementById('tab-research');
+      const researchMetrics = document.getElementById('research-metrics');
+
+      function setMode(isResearch) {
+        researchMode = isResearch;
+        tabExplorer.setAttribute('aria-selected', String(!isResearch));
+        tabResearch.setAttribute('aria-selected', String(isResearch));
+        if (isResearch) {
+          tabResearch.className = 'px-gutter-lg py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-primary/50 font-label text-label-md transition-colors duration-control-snap ease-control-snap whitespace-nowrap';
+          tabExplorer.className = 'px-gutter-lg py-gutter-xs rounded-full text-on-surface-variant font-label text-label-md transition-colors duration-control-snap ease-control-snap hover:text-on-surface whitespace-nowrap';
+          researchMetrics.classList.remove('hidden');
+        } else {
+          tabExplorer.className = 'px-gutter-lg py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-primary/50 font-label text-label-md transition-colors duration-control-snap ease-control-snap whitespace-nowrap';
+          tabResearch.className = 'px-gutter-lg py-gutter-xs rounded-full text-on-surface-variant font-label text-label-md transition-colors duration-control-snap ease-control-snap hover:text-on-surface whitespace-nowrap';
+          researchMetrics.classList.add('hidden');
+        }
+      }
+      tabExplorer.addEventListener('click', () => setMode(false));
+      tabResearch.addEventListener('click', () => setMode(true));
+
+      // Telemetry Collapse
+      const telemetryCollapseBtn = document.getElementById('telemetry-collapse-btn');
+      const telemetryBody = document.getElementById('telemetry-body');
+      const telemetryIcon = document.getElementById('telemetry-collapse-icon');
+      telemetryCollapseBtn.addEventListener('click', () => {
+        const isHidden = telemetryBody.classList.toggle('hidden');
+        telemetryIcon.textContent = isHidden ? 'expand_more' : 'expand_less';
+      });
+
+      // Play/Pause & Speed
+      const playPauseBtn = document.getElementById('play-pause-btn');
+      const playPauseIcon = document.getElementById('play-pause-icon');
+      playPauseBtn.addEventListener('click', () => {
+        isPlaying = !isPlaying;
+        playPauseIcon.textContent = isPlaying ? 'pause' : 'play_arrow';
+      });
+
+      const speedChips = document.querySelectorAll('.speed-chip');
+      function setSpeed(spd) {
+        speedMultiplier = spd;
+        speedChips.forEach((chip) => {
+          const active = Number(chip.dataset.speed) === spd;
+          chip.setAttribute('aria-pressed', String(active));
+          chip.className = active
+            ? 'speed-chip px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container border border-primary font-mono text-mono-sm tabular-nums whitespace-nowrap'
+            : 'speed-chip px-gutter-md py-gutter-xs rounded-full bg-surface-container-high text-on-surface-variant border border-outline-variant font-mono text-mono-sm tabular-nums hover:text-on-surface whitespace-nowrap';
+        });
+      }
+      speedChips.forEach((chip) => chip.addEventListener('click', () => setSpeed(Number(chip.dataset.speed))));
+
+      document.getElementById('reset-live-btn').addEventListener('click', () => {
+        isPlaying = true;
+        playPauseIcon.textContent = 'pause';
+        setSpeed(1);
+        orbitAngle = 42 * Math.PI / 180;
+        setCameraMode('globe');
+        targetLon = 72;
+        targetLat = 16;
+      });
+
+      document.getElementById('orbit-scrubber').addEventListener('input', (e) => {
+        orbitAngle = Number(e.target.value) * Math.PI / 180;
+      });
+
+      // Camera View Switch
+      const camBtns = document.querySelectorAll('.cam-btn');
+      function setCameraMode(mode) {
+        camMode = mode;
+        camBtns.forEach((btn) => {
+          const active = btn.dataset.cam === mode;
+          btn.setAttribute('aria-pressed', String(active));
+          btn.className = active
+            ? 'cam-btn px-gutter-md py-gutter-xs rounded-full bg-primary-container text-on-primary-container font-label text-label-sm whitespace-nowrap'
+            : 'cam-btn px-gutter-md py-gutter-xs rounded-full text-on-surface-variant hover:text-on-surface font-label text-label-sm whitespace-nowrap';
+        });
+        if (mode === 'sky') {
+          targetLon = BENGALURU.lon;
+          targetLat = BENGALURU.lat;
+          zoomFactor = 1.25;
+        } else if (mode === 'globe') {
+          zoomFactor = 1.0;
+        }
+      }
+      camBtns.forEach((btn) => btn.addEventListener('click', () => setCameraMode(btn.dataset.cam)));
+
+      // Simulate Pass in 3D button
+      document.getElementById('simulate-pass-btn').addEventListener('click', () => {
+        setCameraMode('sky');
+        setSpeed(60);
+        isPlaying = true;
+        playPauseIcon.textContent = 'pause';
+        orbitAngle = 12 * Math.PI / 180;
+      });
+
+      // Data source tabs
+      const srcLive = document.getElementById('source-live');
+      const srcArchive = document.getElementById('source-archive');
+      srcLive.addEventListener('click', () => {
+        srcLive.setAttribute('aria-selected', 'true');
+        srcArchive.setAttribute('aria-selected', 'false');
+        srcLive.className = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-emerald-container text-on-emerald-container font-label text-label-sm transition-colors duration-control-snap ease-control-snap';
+        srcArchive.className = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm transition-colors duration-control-snap ease-control-snap hover:text-on-surface';
+      });
+      srcArchive.addEventListener('click', () => {
+        srcArchive.setAttribute('aria-selected', 'true');
+        srcLive.setAttribute('aria-selected', 'false');
+        srcArchive.className = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-amber-container text-on-amber-container font-label text-label-sm transition-colors duration-control-snap ease-control-snap';
+        srcLive.className = 'inline-flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full text-on-surface-variant font-label text-label-sm transition-colors duration-control-snap ease-control-snap hover:text-on-surface';
+      });
+
+      // Left rail active state
+      const navBtns = document.querySelectorAll('.nav-rail-btn');
+      navBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          navBtns.forEach((b) => {
+            b.className = 'nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors duration-control-snap ease-control-snap';
+          });
+          btn.className = 'nav-rail-btn group relative w-12 h-12 rounded-md flex items-center justify-center bg-primary-container text-on-primary-container border border-primary/50 transition-colors duration-control-snap ease-control-snap';
+        });
+      });
+
+      // 30s Tour modal
+      const tourModal = document.getElementById('tour-modal');
+      document.getElementById('tour-btn').addEventListener('click', () => tourModal.classList.remove('hidden'));
+      document.getElementById('tour-close').addEventListener('click', () => tourModal.classList.add('hidden'));
+      document.getElementById('tour-done').addEventListener('click', () => tourModal.classList.add('hidden'));
+
+      // Live UTC & IST Clock tick
+      let baseSeconds = 16 * 3600 + 28 * 60 + 23;
+      setInterval(() => {
+        baseSeconds = (baseSeconds + 1) % 86400;
+        const h = String(Math.floor(baseSeconds / 3600)).padStart(2, '0');
+        const m = String(Math.floor((baseSeconds % 3600) / 60)).padStart(2, '0');
+        const s = String(baseSeconds % 60).padStart(2, '0');
+        document.getElementById('utc-clock').textContent = '18 Dec 2026 · ' + h + ':' + m + ':' + s + ' UTC';
+        const istSec = (baseSeconds + 19800) % 86400;
+        const ih = String(Math.floor(istSec / 3600)).padStart(2, '0');
+        const im = String(Math.floor((istSec % 3600) / 60)).padStart(2, '0');
+        const is = String(istSec % 60).padStart(2, '0');
+        document.getElementById('ist-clock').textContent = ih + ':' + im + ':' + is + ' IST';
+      }, 1000);
+
+      window.addEventListener('resize', resize);
+      resize();
+      requestAnimationFrame(drawScene);
+    })();
+  </script>
+
+
+</body></html>

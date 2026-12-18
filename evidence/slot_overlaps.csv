@@ -1,0 +1,5 @@
+window_s,n,equal,improved,worsened,zero_to_positive,both_zero
+10,902,902,0,0,0,1
+30,902,901,1,0,0,1
+60,902,897,4,1,0,0
+120,902,896,3,3,0,0

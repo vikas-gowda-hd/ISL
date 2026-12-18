@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Orbit Witness · Bengaluru pass replay</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1220;--fg:#f6f8fd;--muted:#afbdd1;--mint:#66e3c0;--gold:#ffb76d;--line:#29394b;--blue:#b8cbff}
+*{box-sizing:border-box}body{margin:auto;max-width:1170px;padding:0 4vw 52px;background:#08111c;color:var(--fg);font:16px/1.5 Arial, sans-serif}header,nav,.control,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+header{padding:23px 0;border-bottom:1px solid var(--line);font:bold 13px monospace;letter-spacing:1.6px}header span{color:var(--mint)}header svg{vertical-align:middle;margin-right:9px}
+nav{gap:5px}nav button,button,select{background:#111f31;color:var(--fg);padding:10px 15px;border:1px solid var(--line);border-radius:7px;font:600 14px Arial;cursor:pointer}nav button{color:var(--muted);background:none;border-color:transparent}nav button[aria-pressed=true],button:hover{background:#182f40;color:var(--mint);border-color:#2a5360}
+h1{font-size:clamp(31px,4.1vw,53px);line-height:1.05;letter-spacing:-1.7px;margin:12px 0}
+h2{font-size:23px;letter-spacing:-.5px;margin:22px 0 12px}
+p{color:var(--muted);max-width:865px;margin:10px 0 18px}b{color:var(--fg)}.eyebrow,small,label{font:bold 11px/1.4 monospace;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.eyebrow{margin:28px 0 10px;color:var(--mint)}.control{background:#0f1c2b;border-radius:10px;padding:16px 18px;margin-bottom:20px}.control>div{display:grid;gap:6px;flex:1;min-width:175px}
+input[type=range]{width:100%;accent-color:var(--mint)}.kpis{display:grid;grid-template-columns:repeat(3,1fr);margin:20px 0 10px;gap:15px}.kpis>div{border-left:2px solid var(--line);padding:0 14px}.kpis strong{display:block;font-size:clamp(24px,2.8vw,34px);letter-spacing:-.9px;font-variant-numeric:tabular-nums}
+.mint{color:var(--mint)}.gold{color:var(--gold)}.blue{color:var(--blue)}
+figure{margin:22px 0 10px;background:#0c1827;border:1px solid var(--line);border-radius:12px;padding:17px 20px 9px}
+figure .row{justify-content:flex-start;gap:18px;font-size:14px}#plot{width:100%;display:block;margin-top:6px}
+#result{padding:14px 18px;border-radius:7px;background:#142939;color:#edf5fd;max-width:100%}
+details{color:var(--muted);margin-top:22px}summary{cursor:pointer;font-weight:bold;color:var(--fg)}footer{font:12px monospace;color:var(--muted);border-top:1px solid var(--line);margin-top:26px;padding:19px 0}.scroll{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}th,td{font-size:14px;text-align:right;border-bottom:1px solid var(--line);padding:9px 12px}th{color:var(--muted);font-size:13px}th:first-child,td:first-child{text-align:left}
+a{color:var(--blue)}output{color:var(--mint)}[hidden]{display:none!important}.note{font-size:14px}
+@media(max-width:640px){header{gap:12px}.kpis{gap:12px}.kpis>div{padding:0 4px}small{font-size:10px;letter-spacing:0}.kpis strong{font-size:20px}.control{gap:10px}figure{padding:10px 6px}figure .row{font-size:12px;gap:9px}nav button{font-size:12px;padding:8px 10px}#plot{min-height:155px}.eyebrow{margin-top:20px}header span{font-size:12px}h1{letter-spacing:-1px}}
+@media print{body{background:white;color:#16212f;--fg:#132030;--muted:#334055;--mint:#086f61;--gold:#854102;--blue:#294580;color-scheme:light}nav,button{display:none}section{break-inside:auto}figure,.control,#result{background:#f4f7fa;color:#182e42}tr{break-inside:avoid}}
+</style>
+<header><span><svg width="35" height="26" viewBox="0 0 35 26" aria-hidden="true"><circle cx="17" cy="13" r="9" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="17" cy="13" rx="17" ry="5" fill="none" stroke="currentColor" transform="rotate(-28 17 13)"/><circle cx="29" cy="5" r="2.4" fill="currentColor"/></svg>ORBIT WITNESS</span><nav><button aria-pressed="true" data-id="replay">Pass replay</button><button aria-pressed="false" data-id="data">Benchmarks</button><button aria-pressed="false" data-id="scope">Methods</button></nav></header>
+<noscript>This local report uses JavaScript to display the measured results. Please open it in a browser with JavaScript enabled.</noscript>
+<section id="replay">
+<div class="eyebrow">01 &nbsp; / &nbsp; Bengaluru &nbsp; · &nbsp; 10° elevation &nbsp; · &nbsp; ISS 25544</div>
+<h1>Would we have missed the pass?</h1>
+<p>Plan a camera slot using either orbit estimate. Compare it with the time a later estimate puts the station above the horizon.</p>
+<div class="control"><div><label for="event">Orbit update</label><select id="event"></select></div><div><label for="window">Camera slot &nbsp; <output id="win"></output></label><input id="window" type="range" min="5" max="300" step="5" value="30"></div><div><label for="tz">Clock</label><select id="tz"><option value="0">UTC</option><option value="19800">India · IST</option></select></div><button id="reveal">Hide later estimate</button></div>
+<div class="kpis"><div><small>Peak shift</small><strong id="shift" class="blue"></strong></div><div><small>Keep prior · overlap</small><strong id="old" class="gold"></strong></div><div><small>Use update · overlap</small><strong id="new" class="mint"></strong></div></div>
+<figure><div class="row"><span class="gold">━ Prior estimate</span><span class="mint">━ Updated estimate</span><span class="blue" id="ref">┄ Later estimate</span></div><svg id="plot" viewBox="0 0 960 262" role="img" aria-label="Elevation versus time with camera windows and the 10 degree horizon"></svg></figure>
+<p id="result" aria-live="polite"></p>
+<p class="note" id="condition"></p>
+<details><summary>Inspect orbit epochs and pass times</summary><div class="scroll" id="epoch"></div></details>
+</section>
+<section id="data" hidden>
+<div class="eyebrow">02 &nbsp; / &nbsp; Retrospective evaluation</div>
+<h1>How well did the updates agree?</h1>
+<p>At midnight UTC each day, take the two newest available orbital solutions. Compare the next day’s predicted peaks with the nearest eligible later solution. These are differences between estimates.</p>
+<div class="kpis" id="metrics"></div>
+<p id="outcome"></p>
+<p id="slot-outcome"></p>
+<h2>Forecasting mean orbital height</h2><p id="height-lead"></p>
+<div id="heights" class="scroll"></div>
+<h2>Stress tests</h2><p id="work"></p><div id="stress" class="scroll"></div>
+<p class="note" id="stress-note"></p>
+</section>
+<section id="scope" hidden>
+<div class="eyebrow">03 &nbsp; / &nbsp; Evidence and limitations</div><h1>What can we claim?</h1>
+<h2>One update, two possible plans</h2>
+<p>Both simulations use SGP4. Each camera window is centred on its predicted peak. The score is the number of seconds shared with the later estimate’s 10° pass. The replay cases were selected to illustrate differences. They are not a random performance sample.</p>
+<h2>What the AI checks</h2>
+<p>An Isolation Forest marks unusual combinations of orbital and environmental features. A separate rule tests whether a period change is unusually large relative to recent changes. A silent change crosses that rule’s threshold while the model stays quiet. A statistical flag alone cannot confirm a burn, a hardware fault or a missed sighting.</p>
+<h2>Records and dates</h2>
+<p id="scope-original"></p>
+<p id="scope-modern"></p>
+<p id="scope-coverage"></p>
+<h2>Sources</h2>
+<p><a href="https://satchecker.readthedocs.io/en/latest/tools_data_access.html">IAU CPS SatChecker</a> · <a href="https://spdf.gsfc.nasa.gov/pub/data/omni/low_res_omni/">NASA OMNI2</a> · <a href="https://www.nasa.gov/wp-content/uploads/2023/04/sp-4012v7.pdf#page=586">NASA Zarya timeline</a> · <a href="https://celestrak.org/columns/v04n05/index.php">CelesTrak on TLE consistency</a></p>
+<p>This local casebook embeds precomputed tracks and recorded benchmark results. Use the Python project to rerun the calculations, change ground stations or inspect the source records.</p>
+</section>
+<footer><span>ISS Orbit Intelligence &nbsp; / &nbsp; Revaa M · Rishitha R · Harini S</span><span id="run-footer"></span></footer>
+<script>
+const D=__SNAPSHOT__;
+const $=id=>document.getElementById(id),fmt=(x,n=1)=>Number(x).toFixed(n);
+const pad=n=>String(n).padStart(2,'0');
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function zoneLabel(){return Number($('tz').value)?'IST':'UTC'}
+function shiftedDate(t){return new Date(1000*(t+Number($('tz').value)))}
+function fullStamp(t){const d=shiftedDate(t);return pad(d.getUTCDate())+' '+MONTHS[d.getUTCMonth()]+' '+d.getUTCFullYear()+' '+pad(d.getUTCHours())+':'+pad(d.getUTCMinutes())+':'+pad(d.getUTCSeconds())+' '+zoneLabel()}
+const clock=t=>shiftedDate(t).toISOString().slice(11,19);
+function table(cols,rows){return '<table><thead><tr>'+cols.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(a=>'<tr>'+a.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+for(const btn of document.querySelectorAll('nav button')) btn.onclick=()=>{for(const el of document.querySelectorAll('section'))el.hidden=el.id!==btn.dataset.id;for(const other of document.querySelectorAll('nav button'))other.setAttribute('aria-pressed',other===btn)};
+D.cases.forEach((c,i)=>{const tag=c.review||((c.alert?'Flagged':'Silent'));const hist=c.illustration?' · Historical illustration':'';$('event').add(new Option(c.date+' · '+tag+hist,i))});
+let show=true;
+function update(){
+ const c=D.cases[$('event').value],w=Number($('window').value),p=c.peaks,root=$('plot'),L=c.tracks[0].length;
+ const overlap=t=>Math.max(0,Math.min(c.end,t+w/2)-Math.max(c.rise,t-w/2));
+ const a=overlap(p[0]),b=overlap(p[1]);
+ $('win').textContent=w+' s';$('shift').textContent=(p[1]>p[0]?'+':'')+fmt(p[1]-p[0])+' s';
+ $('old').textContent=show?fmt(a)+' s':'Hidden';$('new').textContent=show?fmt(b)+' s':'Hidden';
+ $('ref').hidden=!show;$('reveal').textContent=show?'Hide later estimate':'Reveal comparison';
+ const upper=Math.ceil((Math.max(...c.tracks.flat())+1)/5)*5, left=Math.min(c.start,p[0]-w/2,p[1]-w/2),right=Math.max(c.start+L-1,p[0]+w/2,p[1]+w/2);
+ const X=t=>48+890*(t-left)/(right-left),Y=v=>223-197*v/upper, colors=['var(--gold)','var(--mint)','var(--blue)'];
+ let g='<defs><clipPath id="rect"><rect x="48" y="20" width="890" height="203"/></clipPath></defs>';
+ for(let v=0;v<=upper;v+=(upper>40?15:5))g+='<path d="M48 '+Y(v)+'H938" stroke="var(--line)"/><text x="39" y="'+(Y(v)+5)+'" text-anchor="end">'+v+'°</text>';
+ for(let i=0;i<6;i++){let t=left+(right-left)*i/5;g+='<text x="'+X(t)+'" y="248" text-anchor="'+(!i?'start':i===5?'end':'middle')+'">'+clock(t)+'</text>'}
+ g+='<g clip-path="url(#rect)">';
+ for(let j=0;j<2;j++)g+='<rect x="'+X(p[j]-w/2)+'" y="23" width="'+(X(p[j]+w/2)-X(p[j]-w/2))+'" height="200" fill="'+colors[j]+'" opacity=".13"/>';
+ g+='<path stroke="var(--muted)" stroke-dasharray="7 6" d="M48 '+Y(10)+'H938"/>';
+ c.tracks.slice(0,show?3:2).forEach((curve,j)=>{g+='<polyline points="'+curve.map((v,i)=>X(c.start+i)+','+Y(v)).join(' ')+'" stroke="'+colors[j]+'" fill="none" stroke-width="'+(j===2?2:3.2)+'" '+(j===2?'stroke-dasharray="5 6"':'')+'/>'});
+ root.innerHTML='<g fill="var(--muted)" font-family="monospace" font-size="14">'+g+'</g></g>';
+ $('result').textContent=show?(a===b?'The two plans cover the same amount of the later pass.':(b>a?'The update gains ':'The prior plan gains ')+fmt(Math.abs(b-a))+' seconds of overlap with the later pass.')+' The shaded areas show the '+w+'-second camera slots.':'Which slot would you choose? Reveal the later estimate to compare both plans.';
+ $('condition').textContent=(c.illustration?'Historical illustration (1998–1999 assembly archive). ':'Modern archive case. ')+'Review label: '+(c.review||(c.alert?'Flagged':'Silent'))+'. Orbital period change '+(c.delta>0?'+':'')+fmt(c.delta,3)+' s. The model '+(c.alert?'flagged this record.':'did not flag this record.')+' Geometric visibility only. No verified observation is claimed. '+(c.kind==='original'?'The decision uses the historical epoch as a hypothetical availability time.':'The decision uses the SatChecker collection time.');
+ $('epoch').innerHTML=table(['Prediction','TLE epoch · UTC','Pass peak · '+zoneLabel()],['Keep prior','Accept update','Later estimate'].slice(0,show?3:2).map((v,i)=>[v,c.epochs[i]+' UTC',fullStamp(p[i])]));
+}
+for(const id of ['event','window','tz'])$(id).oninput=update;
+$('reveal').onclick=()=>{show=!show;update()};update();
+let r=D.pass_test,t=D.timing,ct=D.counts||{};
+$('metrics').innerHTML=[['Matched 2026 passes',r.pairs,'blue'],['Median · previous',fmt(r.old_median_abs_s,3)+' s','gold'],['Median · updated',fmt(r.new_median_abs_s,3)+' s','mint']].map(([k,v,c])=>'<div><small>'+k+'</small><strong class="'+c+'">'+v+'</strong></div>').join('');
+$('outcome').textContent='Closer-peak timing: across '+r.both_branches+' matched 2026 passes, the updated peak was closer in '+r.new_closer+' cases, the prior peak was closer in '+(r.prior_closer??'—')+' cases, and '+(r.peak_ties??0)+' tied within ±'+fmt((r.tie_tolerance_s??0.001)*1000,1)+' ms. The 2025 band of ±'+fmt(r.calibration_band_s,3)+' s covered '+r.inside+' of '+r.pairs+' matched 2026 passes ('+fmt(r.coverage_pct)+'%). The largest updated disagreement reached '+fmt(r.new_max_abs_s)+' seconds.';
+let sl=r.slot_overlap_30s||{};
+$('slot-outcome').textContent=sl.n?'Camera slot overlap (30 s window, n='+sl.n+'): '+sl.equal+' equal, '+sl.improved+' improved, '+sl.worsened+' worsened ('+sl.zero_to_positive+' moved from zero to positive overlap).':'';
+const winnerCount={trend:0,forecast:0,persistence:0};
+D.height.forEach(a=>{const m=Math.min(a.trend_mae_km,a.forecast_mae_km,a.persistence_mae_km);if(a.trend_mae_km===m)winnerCount.trend++;else if(a.forecast_mae_km===m)winnerCount.forecast++;else winnerCount.persistence++});
+const totalH=D.height.length;
+$('height-lead').textContent='Lowest observed mean absolute error across '+totalH+' horizons: seven-day median trend ('+winnerCount.trend+'/'+totalH+'), trend + ML ('+winnerCount.forecast+'/'+totalH+'), unchanged height ('+winnerCount.persistence+'/'+totalH+'). The table compares the same dates for all three methods.';
+$('heights').innerHTML=table(['Lead','Samples','Trend (m)','Trend + ML (m)','Unchanged (m)'],D.height.map(a=>[a.days+' d',a.n,...[a.trend_mae_km,a.forecast_mae_km,a.persistence_mae_km].map(x=>fmt(x*1000))]));
+$('stress').innerHTML=table(['Perturbation','Mean dropped rows','Mean decision flip rate'],D.stress.map(x=>[x.scenario,fmt(x.dropped),fmt(x.flip_percent,3)+'%']));
+$('stress-note').textContent='Each row averages five seeds, targeting 50% of the '+(ct.mod_test??'test')+' test records. Decision changes are measured only among retained rows. Missing rows are counted separately. The full project also includes clean, 10% and 25% trials.';
+$('work').textContent=t.batch.finite.toLocaleString('en-US')+' finite SGP4 states in '+fmt(t.batch.elapsed_s,2)+' s. Across '+t.concurrent.queries+' searches on '+t.concurrent.threads+' worker threads there were '+t.concurrent.mismatches+' mismatches with sequential runs. Timings apply to this reference benchmark only.';
+$('scope-original').textContent='The original archive spans November 1998 through August 1999 ('+(ct.orig_scored??'—')+' scored transitions). The baseline '+(ct.orig_flags??'—')+' flags occur on '+(ct.orig_flag_dates??'—')+' UTC dates. Publication times are unknown, so historical decisions are hypothetical.';
+$('scope-modern').textContent='The modern series covers 15 January 2024 through 17 December 2026 ('+(ct.mod_scored??'—')+' scored transitions: '+(ct.mod_fit??'—')+' fit, '+(ct.mod_cal??'—')+' calibration, '+(ct.mod_test??'—')+' test). The model fits 2024 data. The timing band uses 2025. The 2026 sample is retrospective and model drift informed feature design.';
+$('scope-coverage').textContent='Of '+(ct.coverage_total??'—')+' daily cutoffs, '+(ct.coverage_available??'—')+' had enough recent data. For 2026, '+(ct.no_ref_2026??'—')+' updated predictions lacked an eligible reference and '+(ct.prior_only_2026??'—')+' pass(es) were prior-only. The full CSV files include these exclusions. Timing agreement is conditional on successful matching and cannot establish orbital accuracy.';
+$('run-footer').textContent='Research replay · Run '+(D.run_id||'snapshot')+' · Offline snapshot';
+</script>
+</html>

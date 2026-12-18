@@ -1,0 +1,340 @@
+<!DOCTYPE html><html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orbit Witness — How Orbit Witness Works</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'background': '#070B12',
+        'on-background': '#E6EDF7',
+        'surface': '#070B12',
+        'on-surface': '#E6EDF7',
+        'surface-container-low': '#0B111C',
+        'surface-container': '#0E1624',
+        'surface-container-high': '#152033',
+        'surface-container-highest': '#1C2A42',
+        'on-surface-variant': '#94A3B8',
+        'primary': '#38BDF8',
+        'on-primary': '#041D2B',
+        'primary-container': '#0C364F',
+        'on-primary-container': '#BAE6FD',
+        'gold': '#D4AF37',
+        'on-gold': '#1C1600',
+        'gold-container': '#2F2608',
+        'on-gold-container': '#F5E193',
+        'amber': '#F59E0B',
+        'on-amber': '#241500',
+        'amber-container': '#3B2404',
+        'on-amber-container': '#FDE68A',
+        'emerald': '#10B981',
+        'on-emerald': '#022419',
+        'emerald-container': '#063626',
+        'on-emerald-container': '#A7F3D0',
+        'outline': '#64748B',
+        'outline-variant': '#1F2D40',
+        'error': '#F87171',
+        'on-error': '#3B0A0A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '10px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'panel-pad': '20px',
+        'edge-inset': '20px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"Space Grotesk"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-sm': ['15px', { lineHeight: '20px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.5px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '15px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'control-snap': '120ms',
+        'panel-transition': '200ms',
+      },
+      transitionDelay: {
+        'control-snap': '0ms',
+        'panel-transition': '0ms',
+      },
+      transitionTimingFunction: {
+        'control-snap': 'ease-out',
+        'panel-transition': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+    html, body {
+      background-color: #070B12;
+      color: #E6EDF7;
+      overflow-x: hidden;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary-container selection:text-on-primary-container">
+  <!-- Full-screen centered overlay backdrop -->
+  <div id="app-root" class="relative min-h-[1024px] w-full bg-surface flex items-center justify-center p-gutter-xl overflow-hidden" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Subtle starfield & deep space horizon glow behind modal (no purple/indigo) -->
+    <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      <svg class="w-full h-full opacity-40" viewBox="0 0 1440 900" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid slice">
+        <circle cx="180" cy="140" r="1.2" fill="#E6EDF7" fill-opacity="0.5"></circle>
+        <circle cx="340" cy="260" r="1" fill="#E6EDF7" fill-opacity="0.35"></circle>
+        <circle cx="1220" cy="180" r="1.4" fill="#E6EDF7" fill-opacity="0.45"></circle>
+        <circle cx="1310" cy="420" r="1" fill="#E6EDF7" fill-opacity="0.3"></circle>
+        <circle cx="240" cy="720" r="1.3" fill="#E6EDF7" fill-opacity="0.4"></circle>
+        <circle cx="1140" cy="760" r="1.1" fill="#E6EDF7" fill-opacity="0.35"></circle>
+        <circle cx="720" cy="1380" r="760" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="2" fill="#0B111C" fill-opacity="0.6"></circle>
+      </svg>
+    </div>
+
+    <!-- GLASSMORPHIC CENTERED MODAL -->
+    <main role="dialog" aria-modal="true" aria-labelledby="modal-title" class="relative z-10 w-full max-w-4xl rounded-lg bg-surface-container/90 backdrop-blur-md border border-outline-variant p-gutter-xl flex flex-col gap-gutter-lg">
+      <!-- Header: Title + Close -->
+      <header class="flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <div class="flex items-center justify-center w-8 h-8 rounded-DEFAULT bg-surface-container-high border border-outline-variant" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="12" cy="12" r="4.5" stroke="#D4AF37" stroke-width="1.5"></circle>
+              <ellipse cx="12" cy="12" rx="10" ry="4.2" transform="rotate(-28 12 12)" stroke="#D4AF37" stroke-width="1.5"></ellipse>
+              <circle cx="19.5" cy="7.8" r="1.8" fill="#38BDF8"></circle>
+            </svg>
+          </div>
+          <h1 id="modal-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">How Orbit Witness Works</h1>
+        </div>
+
+        <span class="px-gutter-md py-gutter-xs rounded-full bg-gold-container text-on-gold-container border border-gold/40 font-mono text-mono-sm whitespace-nowrap" data-design-text-token="mono-sm">20-Second Guide</span>
+      </header>
+
+      <!-- 4-STEP PROGRESS STEPPER -->
+      <nav aria-label="Onboarding steps" class="grid grid-cols-4 gap-gutter-sm">
+        <button type="button" data-step="0" aria-current="step" class="step-btn rounded-md bg-gold-container/70 border border-gold px-gutter-md py-gutter-sm text-left flex flex-col gap-gutter-xs transition-colors duration-control-snap ease-control-snap">
+          <span class="font-mono text-mono-sm text-gold" data-design-text-token="mono-sm">Step 1</span>
+          <span class="font-label text-label-sm text-on-surface whitespace-nowrap" data-design-text-token="label-sm">1. Orbits Drift</span>
+        </button>
+
+        <button type="button" data-step="1" class="step-btn rounded-md bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm text-left flex flex-col gap-gutter-xs transition-colors duration-control-snap ease-control-snap hover:border-primary/60">
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Step 2</span>
+          <span class="font-label text-label-sm text-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">2. Silent Shifts</span>
+        </button>
+
+        <button type="button" data-step="2" class="step-btn rounded-md bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm text-left flex flex-col gap-gutter-xs transition-colors duration-control-snap ease-control-snap hover:border-primary/60">
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Step 3</span>
+          <span class="font-label text-label-sm text-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">3. 30-Second Camera Test</span>
+        </button>
+
+        <button type="button" data-step="3" class="step-btn rounded-md bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm text-left flex flex-col gap-gutter-xs transition-colors duration-control-snap ease-control-snap hover:border-primary/60">
+          <span class="font-mono text-mono-sm text-on-surface-variant" data-design-text-token="mono-sm">Step 4</span>
+          <span class="font-label text-label-sm text-on-surface-variant whitespace-nowrap" data-design-text-token="label-sm">4. Real Proof</span>
+        </button>
+      </nav>
+
+      <!-- VISUAL CENTER STAGE: Minimalist Vector/3D-style Earth, Diverging Tracks & Bengaluru Telescope Beam -->
+      <div class="relative w-full rounded-lg bg-surface-container-low border border-outline-variant overflow-hidden">
+        <svg viewBox="0 0 720 300" class="w-full h-auto block" role="img" aria-label="Illustration of Earth with diverging Amber prior orbit and Cyan updated orbit, plus Bengaluru telescope beam locking onto the Cyan path">
+          <defs>
+            <radialGradient id="earthGrad" cx="50%" cy="100%" r="85%">
+              <stop offset="0%" stop-color="#152847"></stop>
+              <stop offset="65%" stop-color="#0C1729"></stop>
+              <stop offset="100%" stop-color="#070B12"></stop>
+            </radialGradient>
+            <linearGradient id="beamGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#D4AF37" stop-opacity="0.75"></stop>
+              <stop offset="60%" stop-color="#38BDF8" stop-opacity="0.45"></stop>
+              <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.9"></stop>
+            </linearGradient>
+            <linearGradient id="missBeamGrad" x1="100%" y1="100%" x2="0%" y2="0%">
+              <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.35"></stop>
+              <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.05"></stop>
+            </linearGradient>
+          </defs>
+
+          <!-- Deep Space Background -->
+          <rect width="720" height="300" fill="#070B12"></rect>
+
+          <!-- Subtle Stars -->
+          <circle cx="84" cy="48" r="1.1" fill="#E6EDF7" fill-opacity="0.45"></circle>
+          <circle cx="195" cy="34" r="0.9" fill="#E6EDF7" fill-opacity="0.35"></circle>
+          <circle cx="310" cy="58" r="1.2" fill="#E6EDF7" fill-opacity="0.4"></circle>
+          <circle cx="520" cy="42" r="1.0" fill="#E6EDF7" fill-opacity="0.4"></circle>
+          <circle cx="645" cy="76" r="1.3" fill="#E6EDF7" fill-opacity="0.45"></circle>
+          <circle cx="420" cy="28" r="0.9" fill="#E6EDF7" fill-opacity="0.3"></circle>
+
+          <!-- Atmospheric Rim Glow -->
+          <path d="M -40 315 Q 360 155 760 315" stroke="#38BDF8" stroke-opacity="0.25" stroke-width="10" fill="none"></path>
+
+          <!-- Earth Globe Limb -->
+          <path d="M -40 320 Q 360 160 760 320 L 760 340 L -40 340 Z" fill="url(#earthGrad)" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"></path>
+
+          <!-- Subtle Latitude Grid Arc on Earth -->
+          <path d="M 40 310 Q 360 195 680 310" stroke="#1F2D40" stroke-width="1" fill="none"></path>
+
+          <!-- Diverging Track 1: Prior/Old Orbit (Amber, dashed, drifted early) -->
+          <path d="M 60 175 Q 310 52 650 112" stroke="#F59E0B" stroke-width="2.2" stroke-dasharray="6 5" fill="none" opacity="0.9"></path>
+          <!-- Ghosted Prior ISS Marker -->
+          <g transform="translate(225, 102) rotate(-14)" opacity="0.85">
+            <rect x="-10" y="-5" width="4" height="10" fill="#F59E0B" rx="1"></rect>
+            <rect x="6" y="-5" width="4" height="10" fill="#F59E0B" rx="1"></rect>
+            <rect x="-6" y="-1.5" width="12" height="3" fill="#FDE68A"></rect>
+          </g>
+
+          <!-- Diverging Track 2: Updated/New Orbit (Cyan, solid glowing) -->
+          <path d="M 60 175 Q 370 72 670 158" stroke="#38BDF8" stroke-width="3" fill="none"></path>
+
+          <!-- Faint Missed Sightline toward Amber track -->
+          <line x1="360" y1="228" x2="225" y2="105" stroke="url(#missBeamGrad)" stroke-width="1.5" stroke-dasharray="4 4"></line>
+
+          <!-- Bengaluru Ground Telescope Beam locking onto Cyan Path -->
+          <polygon points="360,228 456,104 472,114" fill="url(#beamGrad)" opacity="0.32"></polygon>
+          <line x1="360" y1="228" x2="464" y2="109" stroke="#38BDF8" stroke-width="2" stroke-dasharray="5 3"></line>
+
+          <!-- Live ISS Marker on Cyan Track -->
+          <g transform="translate(464, 109) rotate(8)">
+            <circle cx="0" cy="0" r="14" fill="#38BDF8" fill-opacity="0.18"></circle>
+            <rect x="-13" y="-7" width="5" height="14" fill="#38BDF8" rx="1"></rect>
+            <rect x="8" y="-7" width="5" height="14" fill="#38BDF8" rx="1"></rect>
+            <rect x="-8" y="-2" width="16" height="4" fill="#E6EDF7" rx="1"></rect>
+            <circle cx="0" cy="0" r="2.5" fill="#D4AF37"></circle>
+          </g>
+
+          <!-- Bengaluru Observatory Beacon on Earth -->
+          <g transform="translate(360, 228)">
+            <circle cx="0" cy="0" r="10" fill="#D4AF37" fill-opacity="0.22"></circle>
+            <circle cx="0" cy="0" r="4.5" fill="#D4AF37" stroke="#070B12" stroke-width="1.5"></circle>
+          </g>
+
+          <!-- Clean Labels -->
+          <g font-family="JetBrains Mono, monospace" font-size="11" font-weight="600">
+            <rect x="132" y="64" width="144" height="22" rx="11" fill="#3B2404" stroke="#F59E0B" stroke-opacity="0.55"></rect>
+            <text x="204" y="79" fill="#FDE68A" text-anchor="middle">OLD PATH (AMBER)</text>
+
+            <rect x="492" y="88" width="152" height="22" rx="11" fill="#0C364F" stroke="#38BDF8" stroke-opacity="0.65"></rect>
+            <text x="568" y="103" fill="#BAE6FD" text-anchor="middle">NEW PATH (CYAN)</text>
+
+            <text x="360" y="252" fill="#F5E193" text-anchor="middle">BENGALURU TELESCOPE LOCK</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- CONCISE 2-SENTENCE PLAIN-ENGLISH EXPLANATION -->
+      <div class="rounded-DEFAULT bg-surface-container-low/80 border border-outline-variant p-gutter-lg flex items-start justify-between gap-gutter-lg">
+        <p id="step-explanation" class="text-body-md text-on-surface text-pretty max-w-prose" data-design-text-token="body-md">
+          Thin air high above Earth gently slows the space station down, shifting where it appears in the sky by minutes. Even a tiny change means a ground camera aimed at yesterday&#39;s prediction can miss it completely.
+        </p>
+
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <button id="prev-step-btn" type="button" aria-label="Previous step" class="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary flex items-center justify-center transition-colors duration-control-snap disabled:opacity-40" disabled>
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">chevron_left</span>
+          </button>
+          <button id="next-step-btn" type="button" aria-label="Next step" class="w-8 h-8 rounded-full bg-surface-container-high border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary flex items-center justify-center transition-colors duration-control-snap">
+            <span class="material-symbols-outlined text-title-sm" aria-hidden="true">chevron_right</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- FOOTER ACTIONS -->
+      <footer class="flex items-center justify-between gap-gutter-md pt-gutter-xs">
+        <a href="../orbit-witness-home/OrbitWitnessHome.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface underline-offset-4 hover:underline transition-colors duration-control-snap" data-design-text-token="label-md">
+          Skip to Live 3D Globe
+        </a>
+
+        <a href="../pass-replay/PassReplay.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-xl py-gutter-md rounded-DEFAULT bg-gold text-on-gold font-label text-label-md transition-colors duration-control-snap ease-control-snap hover:bg-on-gold-container focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold whitespace-nowrap">
+          <span data-design-text-token="label-md">Try the 1998 Shift Live →</span>
+        </a>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const steps = [
+        "Thin air high above Earth gently slows the space station down, shifting where it appears in the sky by minutes. Even a tiny change means a ground camera aimed at yesterday's prediction can miss it completely.",
+        "Mission teams quietly refresh the station's tracking data whenever its path drifts, without making a public announcement. Orbit Witness catches those silent updates and compares the old path against the new one.",
+        "We test whether a 30-second telescope recording in Bengaluru would have captured the station using the old prediction versus the updated path. You can watch both paths race across the sky-dome in real time.",
+        "Every shift is backed by real historical tracking records from 1998 and 2026, not guesswork. Jump into the live 3D globe or replay a real missed pass yourself."
+      ];
+
+      let currentStep = 0;
+      const stepBtns = document.querySelectorAll('.step-btn');
+      const explanationEl = document.getElementById('step-explanation');
+      const prevBtn = document.getElementById('prev-step-btn');
+      const nextBtn = document.getElementById('next-step-btn');
+
+      function setStep(idx) {
+        currentStep = Math.max(0, Math.min(steps.length - 1, idx));
+        explanationEl.textContent = steps[currentStep];
+        prevBtn.disabled = currentStep === 0;
+        nextBtn.disabled = currentStep === steps.length - 1;
+
+        stepBtns.forEach((btn, i) => {
+          const active = i === currentStep;
+          const spans = btn.querySelectorAll('span');
+          if (active) {
+            btn.setAttribute('aria-current', 'step');
+            btn.className = 'step-btn rounded-md bg-gold-container/70 border border-gold px-gutter-md py-gutter-sm text-left flex flex-col gap-gutter-xs transition-colors duration-control-snap ease-control-snap';
+            spans[0].className = 'font-mono text-mono-sm text-gold';
+            spans[1].className = 'font-label text-label-sm text-on-surface whitespace-nowrap';
+          } else {
+            btn.removeAttribute('aria-current');
+            btn.className = 'step-btn rounded-md bg-surface-container-low border border-outline-variant px-gutter-md py-gutter-sm text-left flex flex-col gap-gutter-xs transition-colors duration-control-snap ease-control-snap hover:border-primary/60';
+            spans[0].className = 'font-mono text-mono-sm text-on-surface-variant';
+            spans[1].className = 'font-label text-label-sm text-on-surface-variant whitespace-nowrap';
+          }
+        });
+      }
+
+      stepBtns.forEach((btn) => btn.addEventListener('click', () => setStep(Number(btn.dataset.step))));
+      prevBtn.addEventListener('click', () => setStep(currentStep - 1));
+      nextBtn.addEventListener('click', () => setStep(currentStep + 1));
+    })();
+  </script>
+
+
+</body></html>
