@@ -191,10 +191,18 @@ export function SvgSeriesChart({
     return lbl;
   };
 
-  // Evenly spaced tick indices with minimum 78px collision clearance (always keeping first and last).
+  // Show all ticks on short discrete bar/lag charts (e.g., Lag 0d..Lag 5d);
+  // otherwise space evenly with 78px minimum clearance (always keeping first and last).
+  const isShortDiscreteBar =
+    series.some((s) => s.kind === 'bar') &&
+    labels.length <= 8 &&
+    labels.every((l) => formatTick(l).length <= 12);
+
   const tickIndices: number[] = [];
   if (labels.length === 1) {
     tickIndices.push(0);
+  } else if (isShortDiscreteBar) {
+    for (let k = 0; k < labels.length; k++) tickIndices.push(k);
   } else {
     const target = Math.max(2, Math.min(xTickCount, labels.length));
     const candidates: number[] = [];

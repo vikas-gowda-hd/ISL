@@ -449,13 +449,6 @@ export function PassReplayView({
         ctx.stroke();
         ctx.restore();
       }
-      const sep = replayData.angular_separation_deg[idxNow];
-      if (typeof sep === 'number' && Number.isFinite(sep)) {
-        ctx.fillStyle = '#F5E193';
-        ctx.font = 'bold 11px JetBrains Mono, monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(`Δ ${sep.toFixed(2)}°`, cx, cssH - 8);
-      }
     }
   }, [replayData, playhead, minElev, tz]);
 

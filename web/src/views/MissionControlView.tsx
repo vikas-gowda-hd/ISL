@@ -357,137 +357,143 @@ export function MissionControlView({
         </div>
       </aside>
 
-      {/* Bottom-left Station Switcher */}
-      <div className="absolute bottom-4 left-4 z-20 flex flex-col gap-2 max-w-[calc(100vw-2rem)]">
-        {customOpen && (
-          <div className="glass-panel rounded-xl p-3 flex flex-col gap-2 panel-enter w-[300px]">
-            <div className="text-[10px] uppercase tracking-wider font-semibold text-[#94A3B8]">
-              Custom WGS-84 Station
+      {/* Unified Bottom Control Row (prevents overlap on 1280–1366px viewports) */}
+      <div className="absolute bottom-4 inset-x-0 z-20 px-4 flex flex-wrap lg:flex-nowrap items-end lg:items-center justify-between gap-3 pointer-events-none">
+        {/* Bottom-left Station Switcher */}
+        <div className="pointer-events-auto flex flex-col gap-2 shrink-0 max-w-full">
+          {customOpen && (
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-2 panel-enter w-[300px]">
+              <div className="text-[10px] uppercase tracking-wider font-semibold text-[#94A3B8]">
+                Custom WGS-84 Station
+              </div>
+              <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
+                <input
+                  value={custLat}
+                  onChange={(e) => setCustLat(e.target.value)}
+                  placeholder="Lat"
+                  className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
+                />
+                <input
+                  value={custLon}
+                  onChange={(e) => setCustLon(e.target.value)}
+                  placeholder="Lon"
+                  className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
+                />
+                <input
+                  value={custAlt}
+                  onChange={(e) => setCustAlt(e.target.value)}
+                  placeholder="Alt m"
+                  className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={applyCustomStation}
+                className="rounded-md bg-[#0C364F] border border-[#38BDF8]/50 text-[#BAE6FD] py-1 text-xs font-semibold hover:bg-[#38BDF8] hover:text-[#041D2B] snap-control"
+              >
+                Apply Station
+              </button>
             </div>
-            <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
-              <input
-                value={custLat}
-                onChange={(e) => setCustLat(e.target.value)}
-                placeholder="Lat"
-                className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
-              />
-              <input
-                value={custLon}
-                onChange={(e) => setCustLon(e.target.value)}
-                placeholder="Lon"
-                className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
-              />
-              <input
-                value={custAlt}
-                onChange={(e) => setCustAlt(e.target.value)}
-                placeholder="Alt m"
-                className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
-              />
-            </div>
+          )}
+          <div className="glass-panel rounded-full px-2 py-1.5 flex items-center gap-0.5 flex-nowrap whitespace-nowrap w-fit">
+            <MapPin className="w-3.5 h-3.5 text-[#D4AF37] ml-1 mr-0.5 shrink-0" />
+            {stations.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => onSelectStation({ name: s.name, lat: s.lat, lon: s.lon, alt_m: s.alt_m })}
+                className={`px-2 xl:px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 snap-control ${
+                  activeStation.name === s.name
+                    ? 'bg-[#2F2608] text-[#F5E193] border border-[#D4AF37]/50'
+                    : 'text-[#94A3B8] hover:text-[#E6EDF7]'
+                }`}
+              >
+                {s.name.split(' ')[0]}
+              </button>
+            ))}
             <button
               type="button"
-              onClick={applyCustomStation}
-              className="rounded-md bg-[#0C364F] border border-[#38BDF8]/50 text-[#BAE6FD] py-1 text-xs font-semibold hover:bg-[#38BDF8] hover:text-[#041D2B] snap-control"
+              onClick={() => setCustomOpen((o) => !o)}
+              className="px-2 py-1 rounded-full text-[11px] text-[#94A3B8] hover:text-[#E6EDF7] whitespace-nowrap shrink-0 snap-control"
+              title="Custom WGS-84 coordinates"
             >
-              Apply Station
+              Custom
+            </button>
+            <div className="h-4 w-px bg-[#1F2D40] mx-0.5 shrink-0" />
+            <button
+              type="button"
+              onClick={useGeolocation}
+              className="p-1.5 rounded-full text-[#94A3B8] hover:text-[#38BDF8] shrink-0 snap-control"
+              title="Use browser location"
+              aria-label="Use browser location"
+            >
+              <LocateFixed className="w-3.5 h-3.5" />
             </button>
           </div>
-        )}
-        <div className="glass-panel rounded-full px-2 py-1.5 flex items-center gap-0.5 flex-nowrap whitespace-nowrap w-fit">
-          <MapPin className="w-3.5 h-3.5 text-[#D4AF37] ml-1 mr-0.5 shrink-0" />
-          {stations.map((s) => (
+        </div>
+
+        {/* Time-Warp & Camera Dock */}
+        <div className="pointer-events-auto glass-panel rounded-full px-2.5 xl:px-3 py-1.5 flex items-center gap-1.5 xl:gap-2 max-w-full overflow-x-auto shrink-0">
+          <button
+            type="button"
+            onClick={onTogglePaused}
+            className="w-8 h-8 rounded-full bg-[#0C364F] border border-[#38BDF8]/50 text-[#BAE6FD] flex items-center justify-center hover:bg-[#38BDF8] hover:text-[#041D2B] snap-control shrink-0"
+            aria-label={paused ? 'Play orbital simulation' : 'Pause orbital simulation'}
+          >
+            {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
+          </button>
+          <button
+            type="button"
+            onClick={onResetLive}
+            className="p-1.5 rounded-full text-[#94A3B8] hover:text-[#E6EDF7] hover:bg-[#152033] snap-control shrink-0"
+            title="Reset to live"
+            aria-label="Reset to live"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+
+          <div className="h-5 w-px bg-[#1F2D40] mx-0.5 shrink-0" />
+
+          {SPEEDS.map((sp) => (
             <button
-              key={s.id}
+              key={sp}
               type="button"
-              onClick={() => onSelectStation({ name: s.name, lat: s.lat, lon: s.lon, alt_m: s.alt_m })}
-              className={`px-2 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 snap-control ${
-                activeStation.name === s.name
+              onClick={() => onSetSpeed(sp)}
+              className={`px-2 xl:px-2.5 py-1 rounded-full font-mono text-[11px] tabular-nums snap-control shrink-0 ${
+                speed === sp
+                  ? 'bg-[#0C364F] text-[#BAE6FD] border border-[#38BDF8]/50'
+                  : 'text-[#94A3B8] hover:text-[#E6EDF7]'
+              }`}
+            >
+              {sp === 1 ? 'Live 1x' : `${sp}x`}
+            </button>
+          ))}
+
+          <div className="h-5 w-px bg-[#1F2D40] mx-0.5 shrink-0" />
+
+          {[
+            { id: 'globe' as const, label: 'Free 3D Globe', icon: Globe },
+            { id: 'iss' as const, label: 'Follow ISS', icon: Crosshair },
+            { id: 'sky' as const, label: 'Station Sky', icon: Compass },
+          ].map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setCameraPreset(id)}
+              className={`inline-flex items-center gap-1 px-2 xl:px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap snap-control shrink-0 ${
+                cameraPreset === id
                   ? 'bg-[#2F2608] text-[#F5E193] border border-[#D4AF37]/50'
                   : 'text-[#94A3B8] hover:text-[#E6EDF7]'
               }`}
             >
-              {s.name.split(' ')[0]}
+              <Icon className="w-3 h-3" />
+              <span className="hidden md:inline">{label}</span>
             </button>
           ))}
-          <button
-            type="button"
-            onClick={() => setCustomOpen((o) => !o)}
-            className="px-2 py-1 rounded-full text-[11px] text-[#94A3B8] hover:text-[#E6EDF7] whitespace-nowrap shrink-0 snap-control"
-            title="Custom WGS-84 coordinates"
-          >
-            Custom
-          </button>
-          <div className="h-4 w-px bg-[#1F2D40] mx-0.5 shrink-0" />
-          <button
-            type="button"
-            onClick={useGeolocation}
-            className="p-1.5 rounded-full text-[#94A3B8] hover:text-[#38BDF8] shrink-0 snap-control"
-            title="Use browser location"
-            aria-label="Use browser location"
-          >
-            <LocateFixed className="w-3.5 h-3.5" />
-          </button>
         </div>
-      </div>
 
-      {/* Bottom-center Time-Warp & Camera Dock */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 glass-panel rounded-full px-3 py-1.5 flex items-center gap-2 max-w-[95vw] overflow-x-auto">
-        <button
-          type="button"
-          onClick={onTogglePaused}
-          className="w-8 h-8 rounded-full bg-[#0C364F] border border-[#38BDF8]/50 text-[#BAE6FD] flex items-center justify-center hover:bg-[#38BDF8] hover:text-[#041D2B] snap-control shrink-0"
-          aria-label={paused ? 'Play orbital simulation' : 'Pause orbital simulation'}
-        >
-          {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
-        </button>
-        <button
-          type="button"
-          onClick={onResetLive}
-          className="p-1.5 rounded-full text-[#94A3B8] hover:text-[#E6EDF7] hover:bg-[#152033] snap-control shrink-0"
-          title="Reset to live"
-          aria-label="Reset to live"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-        </button>
-
-        <div className="h-5 w-px bg-[#1F2D40] mx-0.5 shrink-0" />
-
-        {SPEEDS.map((sp) => (
-          <button
-            key={sp}
-            type="button"
-            onClick={() => onSetSpeed(sp)}
-            className={`px-2.5 py-1 rounded-full font-mono text-[11px] tabular-nums snap-control shrink-0 ${
-              speed === sp
-                ? 'bg-[#0C364F] text-[#BAE6FD] border border-[#38BDF8]/50'
-                : 'text-[#94A3B8] hover:text-[#E6EDF7]'
-            }`}
-          >
-            {sp === 1 ? 'Live 1x' : `${sp}x`}
-          </button>
-        ))}
-
-        <div className="h-5 w-px bg-[#1F2D40] mx-0.5 shrink-0" />
-
-        {[
-          { id: 'globe' as const, label: 'Free 3D Globe', icon: Globe },
-          { id: 'iss' as const, label: 'Follow ISS', icon: Crosshair },
-          { id: 'sky' as const, label: 'Station Sky', icon: Compass },
-        ].map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setCameraPreset(id)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium whitespace-nowrap snap-control shrink-0 ${
-              cameraPreset === id
-                ? 'bg-[#2F2608] text-[#F5E193] border border-[#D4AF37]/50'
-                : 'text-[#94A3B8] hover:text-[#E6EDF7]'
-            }`}
-          >
-            <Icon className="w-3 h-3" />
-            <span className="hidden md:inline">{label}</span>
-          </button>
-        ))}
+        {/* Right spacer to visually balance center dock on wide viewports */}
+        <div className="hidden xl:block flex-1 max-w-[140px]" aria-hidden="true" />
       </div>
     </div>
   );
