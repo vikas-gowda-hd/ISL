@@ -74,11 +74,37 @@ export function PassReplayView({
   const elevCanvasRef = useRef<HTMLCanvasElement>(null);
   const radarCanvasRef = useRef<HTMLCanvasElement>(null);
   const lastJumpNonceRef = useRef<number>(-1);
+  const pendingPresetRef = useRef<{ matchPrefix: string; passIdx: number } | null>(null);
 
   const activeStation = useMemo(() => {
     const found = stations.find((s) => s.name === stationName);
     return found ?? { name: 'Bengaluru', lat: 12.9716, lon: 77.5946, alt_m: 920 };
   }, [stations, stationName]);
+
+  const applyPreset = useCallback(
+    (presetArchive: 'assembly' | 'modern', matchPrefix: string, targetPassIdx = 0) => {
+      pendingPresetRef.current = { matchPrefix, passIdx: targetPassIdx };
+      setStationName('Bengaluru');
+      setMinElev(10);
+      setSlotSeconds(30);
+      setErr(null);
+      if (presetArchive === archive && updatesRes) {
+        const hit =
+          updatesRes.featured.find((f) => f.epoch_utc.startsWith(matchPrefix) || f.label.includes(matchPrefix)) ??
+          updatesRes.updates.find((u) => u.epoch_utc.startsWith(matchPrefix));
+        if (hit) {
+          setSelectedIdx(hit.update_idx);
+          setPassIdx(targetPassIdx);
+          pendingPresetRef.current = null;
+          return;
+        }
+      }
+      setArchive(presetArchive);
+      setSelectedIdx(null);
+      setPassIdx(targetPassIdx);
+    },
+    [archive, updatesRes],
+  );
 
   // Apply external jump (from Onboarding 1998 button or Change Review Replay button, preserving F7 minStepS)
   useEffect(() => {
@@ -99,6 +125,19 @@ export function PassReplayView({
       .then((res) => {
         if (!active) return;
         setUpdatesRes(res);
+        const pending = pendingPresetRef.current;
+        if (pending) {
+          const hit =
+            res.featured.find((f) => f.epoch_utc.startsWith(pending.matchPrefix) || f.label.includes(pending.matchPrefix)) ??
+            res.updates.find((u) => u.epoch_utc.startsWith(pending.matchPrefix));
+          if (hit) {
+            setSelectedIdx(hit.update_idx);
+            setPassIdx(pending.passIdx);
+            pendingPresetRef.current = null;
+            return;
+          }
+          pendingPresetRef.current = null;
+        }
         setSelectedIdx((prev) => {
           if (prev !== null && res.updates.some((u) => u.update_idx === prev)) return prev;
           return res.featured[0]?.update_idx ?? res.updates[0]?.update_idx ?? null;
@@ -509,6 +548,34 @@ export function PassReplayView({
         </ExplorerBanner>
       )}
 
+      {/* One-Click Featured Case Chips */}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[11px] font-mono uppercase tracking-wider text-[#94A3B8] mr-1">
+          Featured Cases:
+        </span>
+        <button
+          type="button"
+          onClick={() => applyPreset('modern', '2026-06-22', 0)}
+          className="px-3 py-1 rounded-full bg-[#0E1624] border border-[#38BDF8]/45 text-[#BAE6FD] text-xs font-medium hover:bg-[#0C364F] snap-control"
+        >
+          2026 Equal-Slot (22 Jun)
+        </button>
+        <button
+          type="button"
+          onClick={() => applyPreset('modern', '2026-02-20', 3)}
+          className="px-3 py-1 rounded-full bg-[#0E1624] border border-[#10B981]/45 text-[#A7F3D0] text-xs font-medium hover:bg-[#063626] snap-control"
+        >
+          2026 Improved-Slot (21 Feb)
+        </button>
+        <button
+          type="button"
+          onClick={() => applyPreset('assembly', '1998-11-24', 0)}
+          className="px-3 py-1 rounded-full bg-[#0E1624] border border-[#D4AF37]/45 text-[#F5E193] text-xs font-medium hover:bg-[#2F2608] snap-control"
+        >
+          1998 Extreme Shift (+216.2 s)
+        </button>
+      </div>
+
       {/* Control Strip */}
       <div className="glass-panel rounded-2xl p-4 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-6 gap-3 items-end">
         <label className="flex flex-col gap-1 text-[11px] font-mono uppercase text-[#94A3B8]">
@@ -527,7 +594,7 @@ export function PassReplayView({
           </select>
         </label>
 
-        <label className="flex flex-col gap-1 text-[11px] font-mono uppercase text-[#94A3B8] xl:col-span-2">
+        <label className="flex flex-col gap-1 text-[11px] font-mono uppercase text-[#94A3B8] xl:col-span-2 min-w-0">
           Orbit Update ({updatesRes?.eligible_count ?? '…'} eligible
           {archive === 'modern' && updatesRes ? ` · ${updatesRes.reversed_arrivals_eligible} rev` : ''})
           <select
@@ -536,17 +603,17 @@ export function PassReplayView({
               setSelectedIdx(Number(e.target.value));
               setPassIdx(0);
             }}
-            className="rounded-lg bg-[#0B111C] border border-[#1F2D40] px-2.5 py-1.5 text-xs text-[#E6EDF7] font-mono"
+            className="w-full min-w-0 rounded-lg bg-[#0B111C] border border-[#1F2D40] px-2.5 py-1.5 text-xs text-[#E6EDF7] font-mono"
           >
             {updatesRes?.featured.map((f) => (
               <option key={`feat-${f.update_idx}`} value={f.update_idx}>
-                ★ {f.label} ({f.review})
+                ★ {f.label.split(' · ')[0]} · {f.delta_s >= 0 ? '+' : ''}{f.delta_s.toFixed(2)}s · {f.review}
               </option>
             ))}
             {updatesRes?.updates.slice(0, 120).map((u) => (
               <option key={u.update_idx} value={u.update_idx}>
-                {u.epoch_utc_display} · {u.delta_s >= 0 ? '+' : ''}
-                {u.delta_s.toFixed(3)}s · {u.review}
+                {u.epoch_utc.slice(0, 10)} {u.epoch_utc.slice(11, 16)}Z · {u.delta_s >= 0 ? '+' : ''}
+                {u.delta_s.toFixed(2)}s · {u.review}
                 {u.reversed_arrival ? ' [REV]' : ''}
               </option>
             ))}
@@ -610,9 +677,19 @@ export function PassReplayView({
       </div>
 
       {err && <ErrorBanner message={err} />}
-      {loading && !replayData && <LoadingState label="Computing counterfactual SGP4 replay…" />}
+      {loading && (
+        <div className="glass-panel rounded-2xl p-5 flex flex-col gap-3 animate-pulse">
+          <LoadingState label="Computing counterfactual SGP4 replay…" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {[0, 1, 2, 3].map((k) => (
+              <div key={k} className="h-16 rounded-xl bg-[#0B111C] border border-[#1F2D40]" />
+            ))}
+          </div>
+          <div className="h-44 rounded-xl bg-[#0B111C] border border-[#1F2D40]" />
+        </div>
+      )}
 
-      {replayData && (
+      {!loading && replayData && (
         <>
           {/* 4 Live KPI Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -653,7 +730,7 @@ export function PassReplayView({
               tone="cyan"
             />
             <KpiCard
-              label="2026 Benchmark Context"
+              label={archive === 'assembly' ? '2026 Benchmark (Contrast)' : '2026 Benchmark Context'}
               value={`${replayData.benchmark_context.new_closer}/${replayData.benchmark_context.pairs_2026} closer peaks`}
               sub={`30 s slot: ${replayData.benchmark_context.slot_overlap_30s.equal} equal · ${replayData.benchmark_context.slot_overlap_30s.improved} improved · ${replayData.benchmark_context.slot_overlap_30s.worsened} worsened`}
               tone="emerald"

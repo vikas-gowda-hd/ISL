@@ -61,9 +61,11 @@ export default function App() {
     latencyMs,
     speed,
     paused,
+    timeShifted,
     setSpeed,
     togglePaused,
     resetToLive,
+    flyToUtc,
     refreshTle,
   } = useIssLive(activeStation, 1);
 
@@ -294,9 +296,11 @@ export default function App() {
               onSelectStation={setActiveStation}
               speed={speed}
               paused={paused}
+              timeShifted={timeShifted}
               onSetSpeed={setSpeed}
               onTogglePaused={togglePaused}
               onResetLive={resetToLive}
+              onFlyToUtc={flyToUtc}
               onSimulatePassReplay={() => {
                 setJumpTarget({ archive: 'modern', autoPlay: false, nonce: Date.now() });
                 setWorkspace('replay');

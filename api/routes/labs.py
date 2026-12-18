@@ -26,7 +26,7 @@ from src.ephemeris_helpers import (
     format_utc_display,
     format_utc_iso,
 )
-from src.geometry import DAY, ecef, epoch, parse, passes, triangulate
+from src.geometry import DAY, ecef, epoch, lighting, parse, passes, triangulate
 from src.observation import rank, triangulation_trial
 from src.witness import DATA, sat_at
 
@@ -103,12 +103,43 @@ def run_observation_planner(req: ObservationRequest):
             "clear": [bool(v) for v in ok.tolist()],
         }
 
+    # Annotate upcoming passes with peak solar lighting so twilight-eligible passes stand out.
+    peak_times = [p.peak for p in seq]
+    try:
+        sun_alts, sunlit_flags = lighting(sat, peak_times, first_site)
+        sun_alts_list = [float(v) for v in sun_alts]
+        sunlit_list = [bool(v) for v in sunlit_flags]
+    except (OSError, ValueError):
+        sun_alts_list = [None] * len(seq)
+        sunlit_list = [None] * len(seq)
+
+    available_passes = []
+    for i, p in enumerate(seq):
+        s_alt = sun_alts_list[i]
+        lit = sunlit_list[i]
+        twilight_ok = bool(s_alt is not None and lit is not None and s_alt <= -6.0 and lit)
+        available_passes.append(
+            {
+                "pass_idx": int(i),
+                "rise_utc": format_utc_iso(p.rise),
+                "peak_utc": format_utc_iso(p.peak),
+                "peak_utc_display": format_utc_display(p.peak),
+                "peak_ist_display": format_ist_display(p.peak),
+                "end_utc": format_utc_iso(p.end),
+                "elevation_deg": float(p.elevation),
+                "observer_sun_deg": s_alt,
+                "iss_sunlit": lit,
+                "twilight_eligible": twilight_ok,
+            }
+        )
+
     return json_safe_response(
         {
             "run_id": get_run_id(),
             "mode": "observation_planner",
             "source_note": src_note,
             "computed_at_utc": format_utc_iso(datetime.now(timezone.utc)),
+            "selected_pass_idx": int(req.pass_idx),
             "selected_pass": {
                 "rise_utc": format_utc_iso(chosen.rise),
                 "rise_utc_display": format_utc_display(chosen.rise),
@@ -118,15 +149,11 @@ def run_observation_planner(req: ObservationRequest):
                 "end_utc": format_utc_iso(chosen.end),
                 "end_utc_display": format_utc_display(chosen.end),
                 "elevation_deg": float(chosen.elevation),
+                "observer_sun_deg": available_passes[req.pass_idx]["observer_sun_deg"],
+                "iss_sunlit": available_passes[req.pass_idx]["iss_sunlit"],
+                "twilight_eligible": available_passes[req.pass_idx]["twilight_eligible"],
             },
-            "available_passes": [
-                {
-                    "pass_idx": int(i),
-                    "peak_utc": format_utc_iso(p.peak),
-                    "elevation_deg": float(p.elevation),
-                }
-                for i, p in enumerate(seq)
-            ],
+            "available_passes": available_passes,
             "optical": req.optical,
             "cloud_limit_pct": req.cloud_limit_pct,
             "ranking": ranking_df.to_dict(orient="records"),

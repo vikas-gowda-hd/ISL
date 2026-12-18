@@ -257,6 +257,8 @@ def test_weather_labs_and_benchmark(client):
         )
     )
     assert len(obs["ranking"]) == 2
+    assert "twilight_eligible" in obs["available_passes"][0]
+    assert "observer_sun_deg" in obs["selected_pass"]
 
     cam = _strict_json(
         client.post(

@@ -511,14 +511,29 @@ export interface AltitudeStudyResponse {
 export interface ObservationResponse {
   run_id: string;
   source_note: string;
+  selected_pass_idx?: number;
   selected_pass: {
     rise_utc_display: string;
     peak_utc_display: string;
     peak_ist_display: string;
     end_utc_display: string;
     elevation_deg: number;
+    observer_sun_deg?: number | null;
+    iss_sunlit?: boolean | null;
+    twilight_eligible?: boolean;
   };
-  available_passes: Array<{ pass_idx: number; peak_utc: string; elevation_deg: number }>;
+  available_passes: Array<{
+    pass_idx: number;
+    rise_utc?: string;
+    peak_utc: string;
+    peak_utc_display?: string;
+    peak_ist_display?: string;
+    end_utc?: string;
+    elevation_deg: number;
+    observer_sun_deg?: number | null;
+    iss_sunlit?: boolean | null;
+    twilight_eligible?: boolean;
+  }>;
   optical: boolean;
   cloud_limit_pct: number;
   ranking: Array<{

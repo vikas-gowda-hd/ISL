@@ -23,6 +23,7 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
   // Observation planner state
   const [maskB, setMaskB] = useState(25);
   const [optical, setOptical] = useState(false);
+  const [obsPassIdx, setObsPassIdx] = useState(0);
   const [obsRes, setObsRes] = useState<ObservationResponse | null>(null);
 
   // Two-camera state
@@ -33,6 +34,8 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
 
   // Stress lab state
   const [stressRes, setStressRes] = useState<StressResponse | null>(null);
+  const [stressScenario, setStressScenario] = useState<string>('All');
+  const [stressMetric, setStressMetric] = useState<'flip' | 'drop'>('flip');
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
@@ -45,6 +48,7 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
           { name: 'Point B (Obstructed)', lat: 12.9716, lon: 77.5946, alt_m: 920, horizon_mask_deg: [10, maskB, maskB + 10, maskB + 15, maskB + 5, maskB, 10, 5], cloud_pct: null },
         ],
         source: 'archive',
+        pass_idx: obsPassIdx,
         optical,
       })
       .then((res) => {
@@ -56,7 +60,7 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
     return () => {
       active = false;
     };
-  }, [tab, maskB, optical]);
+  }, [tab, maskB, obsPassIdx, optical]);
 
   useEffect(() => {
     if (tab !== 'camera') return;
@@ -159,7 +163,24 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
               Sun is at or below −6° (civil twilight).
             </ExplorerBanner>
           )}
-          <div className="glass-panel rounded-2xl p-4 flex flex-wrap items-center gap-6">
+          <div className="glass-panel rounded-2xl p-4 flex flex-wrap items-center gap-5">
+            {obsRes && obsRes.available_passes.length > 0 && (
+              <label className="flex items-center gap-2 text-xs font-mono text-[#94A3B8]">
+                Pass (48 h)
+                <select
+                  value={obsPassIdx}
+                  onChange={(e) => setObsPassIdx(Number(e.target.value))}
+                  className="rounded-lg bg-[#0B111C] border border-[#1F2D40] px-2.5 py-1 text-xs text-[#E6EDF7] font-mono"
+                >
+                  {obsRes.available_passes.map((p) => (
+                    <option key={p.pass_idx} value={p.pass_idx}>
+                      {(p.peak_utc_display ?? p.peak_utc).replace(' · ', ' ')} · {p.elevation_deg.toFixed(1)}°
+                      {p.twilight_eligible ? ' ★ Twilight' : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="flex items-center gap-3 text-xs font-mono text-[#94A3B8]">
               Point B Mask Peak: {maskB}°
               <input
@@ -169,7 +190,7 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
                 step={5}
                 value={maskB}
                 onChange={(e) => setMaskB(Number(e.target.value))}
-                className="ow-range w-36"
+                className="ow-range w-32"
               />
             </label>
             <label className="inline-flex items-center gap-2 text-xs text-[#E6EDF7] cursor-pointer">
@@ -182,12 +203,34 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
               Require sunlit ISS + observer twilight (Sun ≤ −6°)
             </label>
           </div>
+          {obsRes &&
+            optical &&
+            obsRes.ranking.every((r) => r.total_s === 0) && (
+              <div className="rounded-xl bg-[#3B2404]/70 border border-[#F59E0B]/50 px-4 py-3 text-xs text-[#FDE68A] leading-relaxed">
+                <strong>Daylight pass — 0 optical seconds:</strong> This pass occurs when the observer Sun is
+                above the −6° twilight limit
+                {typeof obsRes.selected_pass.observer_sun_deg === 'number'
+                  ? ` (Sun elevation ${obsRes.selected_pass.observer_sun_deg.toFixed(1)}° at peak${
+                      obsRes.selected_pass.iss_sunlit === false ? '; ISS also in shadow' : ''
+                    })`
+                  : ''}
+                . Choose a pass tagged <strong>★ Twilight</strong> in the selector above to inspect optical
+                visibility.
+              </div>
+            )}
           {!obsRes ? (
             <LoadingState label="Ranking observer viewpoints…" />
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-5 glass-panel rounded-2xl p-4 flex flex-col gap-3">
-                <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">Viewpoint Ranking</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">Viewpoint Ranking</h2>
+                  {obsRes.selected_pass.twilight_eligible ? (
+                    <StatusPill tone="emerald">Twilight Eligible</StatusPill>
+                  ) : (
+                    <StatusPill tone="amber">Daylight / Shadow</StatusPill>
+                  )}
+                </div>
                 <div className="text-[11px] font-mono text-[#94A3B8]">
                   Pass peak: {obsRes.selected_pass.peak_utc_display} ({obsRes.selected_pass.elevation_deg.toFixed(1)}°)
                 </div>
@@ -236,6 +279,8 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
                         values: (obsRes.curves['Point B (Obstructed)']?.obstruction_deg ?? []).filter((_, i) => i % 10 === 0),
                       },
                     ]}
+                    minY={0}
+                    maxY={90}
                     yUnit="°"
                     height={210}
                   />
@@ -295,7 +340,7 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
                 <KpiCard
                   label="Central Height (Unperturbed)"
                   value={`${camRes.unperturbed_central_height_km.toFixed(2)} km`}
-                  sub="Unperturbed rays at B skew"
+                  sub="Unperturbed sightlines at observer B clock skew"
                   tone="cyan"
                 />
                 <KpiCard
@@ -328,13 +373,14 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
               <div className="glass-panel rounded-2xl p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                   <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">
-                    Simulated Height Uncertainty Distribution (Seed 42)
+                    Noisy Monte Carlo Distribution (includes angular noise)
                   </h2>
-                  <StatusPill tone="neutral">{camRes.height_label}</StatusPill>
+                  <StatusPill tone="neutral">Seed 42 · σ={sigmaDeg.toFixed(2)}°</StatusPill>
                 </div>
                 <SvgSeriesChart
                   labels={histogram.labels}
                   series={[{ label: 'Draws', color: '#38BDF8', kind: 'bar', values: histogram.counts }]}
+                  minY={0}
                   height={210}
                 />
               </div>
@@ -354,42 +400,113 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
           )}
           {!stressRes ? (
             <LoadingState label="Loading perturbation stress matrix…" />
-          ) : (
-            <div className="glass-panel rounded-2xl p-4 overflow-x-auto">
-              <div className="flex items-center justify-between mb-3">
-                <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">
-                  Perturbation Stress Results ({stressRes.row_count} runs · 6 scenarios × 4 shares × 5 seeds)
-                </h2>
-                <StatusPill tone="emerald">Run {stressRes.run_id}</StatusPill>
+          ) : (() => {
+            const scenarios = Array.from(new Set(stressRes.summary.map((r) => r.scenario)));
+            const highRows = stressRes.summary.filter((r) => r.fraction === 0.5);
+            const filteredRows =
+              stressScenario === 'All'
+                ? stressRes.summary
+                : stressRes.summary.filter((r) => r.scenario === stressScenario);
+            const shortLabel = (s: string) => s.split(' ')[0];
+            return (
+              <div className="flex flex-col gap-4">
+                {/* 50% Perturbation Scenario Bar Chart */}
+                <div className="glass-panel rounded-2xl p-4 flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">
+                      Scenario Comparison at 50% Perturbation Share (5 seeds each)
+                    </h2>
+                    <div className="inline-flex p-0.5 rounded-full bg-[#0B111C] border border-[#1F2D40]">
+                      <button
+                        type="button"
+                        onClick={() => setStressMetric('flip')}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-mono snap-control ${
+                          stressMetric === 'flip' ? 'bg-[#0C364F] text-[#BAE6FD]' : 'text-[#94A3B8]'
+                        }`}
+                      >
+                        Flip Rate (%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setStressMetric('drop')}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-mono snap-control ${
+                          stressMetric === 'drop' ? 'bg-[#0C364F] text-[#BAE6FD]' : 'text-[#94A3B8]'
+                        }`}
+                      >
+                        Dropped Rows
+                      </button>
+                    </div>
+                  </div>
+                  <SvgSeriesChart
+                    labels={highRows.map((r) => shortLabel(r.scenario))}
+                    series={
+                      stressMetric === 'flip'
+                        ? [
+                            { label: 'Mean Flip %', color: '#38BDF8', kind: 'bar', values: highRows.map((r) => r.mean_flip_pct) },
+                            { label: 'Max Flip %', color: '#F59E0B', kind: 'bar', values: highRows.map((r) => r.max_flip_pct) },
+                          ]
+                        : [{ label: 'Mean Dropped', color: '#F59E0B', kind: 'bar', values: highRows.map((r) => r.mean_dropped) }]
+                    }
+                    minY={0}
+                    yUnit={stressMetric === 'flip' ? '%' : ''}
+                    height={190}
+                  />
+                </div>
+
+                {/* Filterable Stress Table */}
+                <div className="glass-panel rounded-2xl p-4 overflow-x-auto flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">
+                      Perturbation Stress Results ({stressRes.row_count} runs · 6 scenarios × 4 shares × 5 seeds)
+                    </h2>
+                    <StatusPill tone="emerald">Run {stressRes.run_id}</StatusPill>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {['All', ...scenarios].map((sc) => (
+                      <button
+                        key={sc}
+                        type="button"
+                        onClick={() => setStressScenario(sc)}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-mono border snap-control ${
+                          stressScenario === sc
+                            ? 'bg-[#0C364F] text-[#BAE6FD] border-[#38BDF8]/50'
+                            : 'bg-[#0B111C] text-[#94A3B8] border-[#1F2D40] hover:text-[#E6EDF7]'
+                        }`}
+                      >
+                        {sc}
+                      </button>
+                    ))}
+                  </div>
+                  <table className="w-full text-xs font-mono tabular-nums">
+                    <thead className="text-[#94A3B8] border-b border-[#1F2D40]">
+                      <tr>
+                        <th className="text-left py-2 pr-3">Scenario</th>
+                        <th className="text-right py-2 px-2">Share</th>
+                        <th className="text-right py-2 px-2">Seeds</th>
+                        <th className="text-right py-2 px-2">Mean Dropped</th>
+                        <th className="text-right py-2 px-2">Mean Flip %</th>
+                        <th className="text-right py-2 pl-2">Max Flip %</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#1F2D40]/60 text-[#CBD5E1]">
+                      {filteredRows.map((r) => (
+                        <tr key={`${r.scenario}-${r.fraction}`} className="hover:bg-[#152033]/50">
+                          <td className="py-1.5 pr-3">{r.scenario}</td>
+                          <td className="text-right py-1.5 px-2">{Math.round(r.fraction * 100)}%</td>
+                          <td className="text-right py-1.5 px-2 text-[#94A3B8]">{r.seeds}</td>
+                          <td className="text-right py-1.5 px-2">{r.mean_dropped.toFixed(1)}</td>
+                          <td className={`text-right py-1.5 px-2 ${r.fraction === 0 ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
+                            {r.mean_flip_pct.toFixed(3)}%
+                          </td>
+                          <td className="text-right py-1.5 pl-2">{r.max_flip_pct.toFixed(3)}%</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-              <table className="w-full text-xs font-mono tabular-nums">
-                <thead className="text-[#94A3B8] border-b border-[#1F2D40]">
-                  <tr>
-                    <th className="text-left py-2 pr-3">Scenario</th>
-                    <th className="text-right py-2 px-2">Share</th>
-                    <th className="text-right py-2 px-2">Seeds</th>
-                    <th className="text-right py-2 px-2">Mean Dropped</th>
-                    <th className="text-right py-2 px-2">Mean Flip %</th>
-                    <th className="text-right py-2 pl-2">Max Flip %</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[#1F2D40]/60 text-[#CBD5E1]">
-                  {stressRes.summary.map((r) => (
-                    <tr key={`${r.scenario}-${r.fraction}`} className="hover:bg-[#152033]/50">
-                      <td className="py-1.5 pr-3">{r.scenario}</td>
-                      <td className="text-right py-1.5 px-2">{Math.round(r.fraction * 100)}%</td>
-                      <td className="text-right py-1.5 px-2 text-[#94A3B8]">{r.seeds}</td>
-                      <td className="text-right py-1.5 px-2">{r.mean_dropped.toFixed(1)}</td>
-                      <td className={`text-right py-1.5 px-2 ${r.fraction === 0 ? 'text-[#10B981]' : 'text-[#F59E0B]'}`}>
-                        {r.mean_flip_pct.toFixed(3)}%
-                      </td>
-                      <td className="text-right py-1.5 pl-2">{r.max_flip_pct.toFixed(3)}%</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+            );
+          })()}
         </>
       )}
     </div>

@@ -46,6 +46,7 @@ FEATURED_SPECS = {
     ],
     "modern": [
         ("2026-06-22 17:40:44.812992+00:00", "22 Jun 2026 · Equal 30 s overlap example"),
+        ("2026-02-20 05:11:11.637888+00:00", "21 Feb 2026 · Improved 30 s slot (25.2→30.0 s)"),
         ("2026-04-16 20:16:06.008736+00:00", "16 Apr 2026 · Modern silent change"),
         ("2025-09-04 02:26:37.946976+00:00", "04 Sep 2025 · Modern replay case"),
     ],

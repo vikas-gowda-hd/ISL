@@ -247,7 +247,7 @@ export function BenchmarkView({ mode }: { mode: ExperienceMode }) {
               className="rounded-lg bg-[#0B111C] border border-[#1F2D40] px-2.5 py-1 text-xs text-[#E6EDF7]"
             >
               <option value="modern">Modern · 2024–26</option>
-              <option value="legacy">Legacy · 1998–99</option>
+              <option value="legacy">Assembly · 1998–99</option>
             </select>
             <div className="relative">
               <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />

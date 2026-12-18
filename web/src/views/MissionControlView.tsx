@@ -38,9 +38,11 @@ export function MissionControlView({
   onSelectStation,
   speed,
   paused,
+  timeShifted,
   onSetSpeed,
   onTogglePaused,
   onResetLive,
+  onFlyToUtc,
   onSimulatePassReplay,
 }: {
   mode: ExperienceMode;
@@ -51,9 +53,11 @@ export function MissionControlView({
   onSelectStation: (s: StationCoords) => void;
   speed: number;
   paused: boolean;
+  timeShifted: boolean;
   onSetSpeed: (s: number) => void;
   onTogglePaused: () => void;
   onResetLive: () => void;
+  onFlyToUtc: (atUtcIso: string, speed?: number) => void;
   onSimulatePassReplay: () => void;
 }) {
   const [cameraPreset, setCameraPreset] = useState<CameraPreset>('globe');
@@ -345,6 +349,17 @@ export function MissionControlView({
                               End/LOS: {tz === 'UTC' ? p.set_utc_display : p.set_ist_display}
                               {p.set_clipped ? ' (clipped)' : ''}
                             </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const startMinus30 = new Date(Date.parse(p.rise_utc) - 30_000).toISOString();
+                                onFlyToUtc(startMinus30, 10);
+                                setCameraPreset('iss');
+                              }}
+                              className="mt-1.5 inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#0C364F] border border-[#38BDF8]/45 text-[#BAE6FD] text-[10px] font-semibold hover:bg-[#38BDF8] hover:text-[#041D2B] snap-control"
+                            >
+                              Fly in 3D →
+                            </button>
                           </div>
                         ))
                       )}
@@ -359,32 +374,41 @@ export function MissionControlView({
 
       {/* Unified Bottom Control Row (prevents overlap on 1280–1366px viewports) */}
       <div className="absolute bottom-4 inset-x-0 z-20 px-4 flex flex-wrap lg:flex-nowrap items-end lg:items-center justify-between gap-3 pointer-events-none">
-        {/* Bottom-left Station Switcher */}
-        <div className="pointer-events-auto flex flex-col gap-2 shrink-0 max-w-full">
+        {/* Bottom-left Station Switcher (relative anchor so Custom popover never shifts the dock) */}
+        <div className="pointer-events-auto relative flex flex-col gap-2 shrink-0 max-w-full">
           {customOpen && (
-            <div className="glass-panel rounded-xl p-3 flex flex-col gap-2 panel-enter w-[300px]">
+            <div className="glass-panel rounded-xl p-3 flex flex-col gap-2 panel-enter w-[320px] absolute bottom-full left-0 mb-2 z-30 shadow-xl">
               <div className="text-[10px] uppercase tracking-wider font-semibold text-[#94A3B8]">
                 Custom WGS-84 Station
               </div>
-              <div className="grid grid-cols-3 gap-1.5 text-xs font-mono">
-                <input
-                  value={custLat}
-                  onChange={(e) => setCustLat(e.target.value)}
-                  placeholder="Lat"
-                  className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
-                />
-                <input
-                  value={custLon}
-                  onChange={(e) => setCustLon(e.target.value)}
-                  placeholder="Lon"
-                  className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
-                />
-                <input
-                  value={custAlt}
-                  onChange={(e) => setCustAlt(e.target.value)}
-                  placeholder="Alt m"
-                  className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7]"
-                />
+              <div className="grid grid-cols-3 gap-2 text-xs font-mono">
+                <label className="flex flex-col gap-1">
+                  <span className="text-[9px] uppercase tracking-wider text-[#94A3B8]">Lat (°)</span>
+                  <input
+                    value={custLat}
+                    onChange={(e) => setCustLat(e.target.value)}
+                    placeholder="12.9716"
+                    className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7] w-full"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[9px] uppercase tracking-wider text-[#94A3B8]">Lon (°)</span>
+                  <input
+                    value={custLon}
+                    onChange={(e) => setCustLon(e.target.value)}
+                    placeholder="77.5946"
+                    className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7] w-full"
+                  />
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-[9px] uppercase tracking-wider text-[#94A3B8]">Alt (m WGS-84)</span>
+                  <input
+                    value={custAlt}
+                    onChange={(e) => setCustAlt(e.target.value)}
+                    placeholder="920"
+                    className="rounded-md bg-[#0B111C] border border-[#1F2D40] px-2 py-1 text-[#E6EDF7] w-full"
+                  />
+                </label>
               </div>
               <button
                 type="button"
@@ -442,6 +466,18 @@ export function MissionControlView({
           >
             {paused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}
           </button>
+          {timeShifted && (
+            <button
+              type="button"
+              onClick={() => {
+                onResetLive();
+                setCameraPreset('globe');
+              }}
+              className="px-2.5 py-1 rounded-full bg-[#2F2608] border border-[#D4AF37] text-[#F5E193] text-[11px] font-semibold whitespace-nowrap shrink-0 hover:bg-[#D4AF37] hover:text-[#1C1600] snap-control"
+            >
+              Return to Live
+            </button>
+          )}
           <button
             type="button"
             onClick={onResetLive}

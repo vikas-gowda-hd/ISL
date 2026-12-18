@@ -25,6 +25,7 @@ export function ChangeReviewView({
   const [split, setSplit] = useState('All');
   const [category, setCategory] = useState('All');
   const [search, setSearch] = useState('');
+  const [quickFilter, setQuickFilter] = useState<'all' | 'flagged' | 'silent'>('all');
   const [sortBy, setSortBy] = useState<'delta' | 'score' | 'stamp'>('delta');
   const [sortAsc, setSortAsc] = useState(false);
 
@@ -73,14 +74,17 @@ export function ChangeReviewView({
   const filteredRows = useMemo(() => {
     if (!reviews) return [];
     const q = search.trim().toLowerCase();
-    const rows = q
-      ? reviews.rows.filter(
-          (r) =>
-            r.stamp.toLowerCase().includes(q) ||
-            r.review.toLowerCase().includes(q) ||
-            r.followup.toLowerCase().includes(q),
-        )
-      : reviews.rows;
+    let rows = reviews.rows;
+    if (quickFilter === 'flagged') rows = rows.filter((r) => r.flag_at_cutoff);
+    else if (quickFilter === 'silent') rows = rows.filter((r) => r.review === 'Silent change');
+    if (q) {
+      rows = rows.filter(
+        (r) =>
+          r.stamp.toLowerCase().includes(q) ||
+          r.review.toLowerCase().includes(q) ||
+          r.followup.toLowerCase().includes(q),
+      );
+    }
     return rows.slice().sort((a, b) => {
       let cmp = 0;
       if (sortBy === 'delta') cmp = Math.abs(a.delta_s) - Math.abs(b.delta_s);
@@ -88,7 +92,7 @@ export function ChangeReviewView({
       else cmp = a.stamp.localeCompare(b.stamp);
       return sortAsc ? cmp : -cmp;
     });
-  }, [reviews, search, sortBy, sortAsc]);
+  }, [reviews, search, quickFilter, sortBy, sortAsc]);
 
   const toggleSort = (col: 'delta' | 'score' | 'stamp') => {
     if (sortBy === col) setSortAsc((a) => !a);
@@ -255,9 +259,35 @@ export function ChangeReviewView({
       {/* Sortable Event Table */}
       <div className="glass-panel rounded-2xl p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">
-            Orbital Change Event Log ({filteredRows.length} rows)
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-semibold font-display text-[#E6EDF7] mr-1">
+              Orbital Change Event Log ({filteredRows.length} rows)
+            </h2>
+            <div className="inline-flex items-center gap-1">
+              {[
+                { id: 'all' as const, label: 'All' },
+                { id: 'flagged' as const, label: `Flagged at Cutoff (${reviews.rows.filter((r) => r.flag_at_cutoff).length})` },
+                { id: 'silent' as const, label: `Silent Changes (${reviews.rows.filter((r) => r.review === 'Silent change').length})` },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setQuickFilter(pill.id)}
+                  className={`px-2.5 py-1 rounded-full text-[11px] font-mono border snap-control ${
+                    quickFilter === pill.id
+                      ? pill.id === 'flagged'
+                        ? 'bg-[#3B2404] text-[#FDE68A] border-[#F59E0B]/55'
+                        : pill.id === 'silent'
+                          ? 'bg-[#0C364F] text-[#BAE6FD] border-[#38BDF8]/55'
+                          : 'bg-[#152033] text-[#E6EDF7] border-[#38BDF8]/40'
+                      : 'bg-[#0B111C] text-[#94A3B8] border-[#1F2D40] hover:text-[#E6EDF7]'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="relative">
             <Search className="w-3.5 h-3.5 text-[#64748B] absolute left-2.5 top-1/2 -translate-y-1/2" />
             <input
@@ -423,6 +453,7 @@ export function ChangeReviewView({
                 series={[
                   { label: 'Gap days', color: '#F59E0B', values: dynamics.rate_series.map((r) => r.time_gap_days) },
                 ]}
+                minY={0}
                 height={170}
               />
             </div>

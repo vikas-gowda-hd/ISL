@@ -14,6 +14,7 @@ export function useIssLive(station: StationCoords, initialSpeed = 1) {
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [speed, setSpeedState] = useState(initialSpeed);
   const [paused, setPausedState] = useState(false);
+  const [timeShifted, setTimeShifted] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectRef = useRef<number | null>(null);
   const stationRef = useRef(station);
@@ -107,8 +108,19 @@ export function useIssLive(station: StationCoords, initialSpeed = 1) {
   const resetToLive = useCallback(() => {
     setSpeedState(1);
     setPausedState(false);
+    setTimeShifted(false);
     sendControl({ speed: 1, paused: false, at_utc: new Date().toISOString() });
   }, [sendControl]);
+
+  const flyToUtc = useCallback(
+    (atUtcIso: string, nextSpeed = 10) => {
+      setSpeedState(nextSpeed);
+      setPausedState(false);
+      setTimeShifted(true);
+      sendControl({ at_utc: atUtcIso, speed: nextSpeed, paused: false });
+    },
+    [sendControl],
+  );
 
   const refreshTle = useCallback(() => {
     sendControl({ refresh: true });
@@ -120,9 +132,11 @@ export function useIssLive(station: StationCoords, initialSpeed = 1) {
     latencyMs,
     speed,
     paused,
+    timeShifted,
     setSpeed,
     togglePaused,
     resetToLive,
+    flyToUtc,
     refreshTle,
     sendControl,
   };

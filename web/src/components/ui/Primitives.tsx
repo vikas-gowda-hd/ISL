@@ -127,6 +127,8 @@ export function SvgSeriesChart({
   referenceLine,
   xTickCount = 5,
   xTickFormatter,
+  minY,
+  maxY,
 }: {
   labels: string[];
   series: SeriesConfig[];
@@ -135,6 +137,8 @@ export function SvgSeriesChart({
   referenceLine?: { value: number; color: string; label?: string };
   xTickCount?: number;
   xTickFormatter?: (label: string) => string;
+  minY?: number;
+  maxY?: number;
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const W = 720;
@@ -169,6 +173,9 @@ export function SvgSeriesChart({
     yMax += pad;
   }
   if (series.every((s) => s.kind === 'bar') && yMin > 0) yMin = 0;
+  if (minY !== undefined) yMin = minY;
+  if (maxY !== undefined) yMax = maxY;
+  if (yMax <= yMin) yMax = yMin + 1;
 
   const xOf = (i: number) => (labels.length <= 1 ? padL + cw / 2 : padL + (i / (labels.length - 1)) * cw);
   const yOf = (v: number) => padT + ch - ((v - yMin) / (yMax - yMin)) * ch;
@@ -281,60 +288,91 @@ export function SvgSeriesChart({
           );
         })}
 
-        {/* Reference line */}
-        {referenceLine && (
-          <g>
-            <line
-              x1={padL}
-              y1={yOf(referenceLine.value)}
-              x2={W - padR}
-              y2={yOf(referenceLine.value)}
-              stroke={referenceLine.color}
-              strokeWidth={1.2}
-              strokeDasharray="5 4"
-            />
-            {referenceLine.label && (
-              <text
-                x={W - padR - 4}
-                y={yOf(referenceLine.value) - 5}
-                textAnchor="end"
-                fill={referenceLine.color}
-                fontSize={10}
-                fontFamily="JetBrains Mono, monospace"
-              >
-                {referenceLine.label}
-              </text>
-            )}
-          </g>
-        )}
+        {/* Reference line with dark pill backdrop so label stays legible over spikes */}
+        {referenceLine && (() => {
+          const ry = Math.max(padT + 8, Math.min(padT + ch - 4, yOf(referenceLine.value)));
+          const pillText = referenceLine.label ?? '';
+          const pillW = Math.max(46, pillText.length * 6.3 + 12);
+          const pillX = W - padR - pillW;
+          const pillY = ry >= padT + 20 ? ry - 18 : ry + 4;
+          return (
+            <g>
+              <line
+                x1={padL}
+                y1={yOf(referenceLine.value)}
+                x2={W - padR}
+                y2={yOf(referenceLine.value)}
+                stroke={referenceLine.color}
+                strokeWidth={1.25}
+                strokeDasharray="5 4"
+              />
+              {pillText && (
+                <g>
+                  <rect
+                    x={pillX}
+                    y={pillY}
+                    width={pillW}
+                    height={15}
+                    rx={4}
+                    fill="#070B12"
+                    fillOpacity={0.88}
+                    stroke={referenceLine.color}
+                    strokeOpacity={0.65}
+                    strokeWidth={0.9}
+                  />
+                  <text
+                    x={pillX + pillW / 2}
+                    y={pillY + 11}
+                    textAnchor="middle"
+                    fill={referenceLine.color}
+                    fontSize={9.5}
+                    fontFamily="JetBrains Mono, monospace"
+                  >
+                    {pillText}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })()}
 
-        {/* Series */}
-        {series.map((s) => {
-          if (s.kind === 'bar') {
-            const bw = Math.max(1.5, Math.min(18, (cw / Math.max(1, labels.length)) * 0.72));
-            return (
-              <g key={s.label}>
-                {s.values.map((v, i) => {
-                  if (typeof v !== 'number' || !Number.isFinite(v)) return null;
-                  const yv = yOf(v);
-                  const top = Math.min(yv, zeroY);
-                  const bh = Math.max(1, Math.abs(zeroY - yv));
-                  return (
-                    <rect
-                      key={i}
-                      x={xOf(i) - bw / 2}
-                      y={top}
-                      width={bw}
-                      height={bh}
-                      fill={s.color}
-                      opacity={0.78}
-                      rx={1.5}
-                    />
-                  );
-                })}
-              </g>
-            );
-          }
+        {/* Series (grouped side-by-side bars when multiple bar series share an axis) */}
+        {(() => {
+          const barSeries = series.filter((x) => x.kind === 'bar');
+          const barCount = barSeries.length;
+          let barIdx = -1;
+          return series.map((s) => {
+            if (s.kind === 'bar') {
+              barIdx += 1;
+              const groupW = Math.max(3, Math.min(44, (cw / Math.max(1, labels.length)) * 0.62));
+              const gap = barCount > 1 ? 2 : 0;
+              const bw = Math.max(1.5, Math.min(18, (groupW - gap * (barCount - 1)) / Math.max(1, barCount)));
+              const totalGroupW = bw * barCount + gap * Math.max(0, barCount - 1);
+              const offsetX = barIdx * (bw + gap) - totalGroupW / 2;
+              return (
+                <g key={s.label}>
+                  {s.values.map((v, i) => {
+                    if (typeof v !== 'number' || !Number.isFinite(v)) return null;
+                    const yv = yOf(v);
+                    const top = Math.min(yv, zeroY);
+                    const bh = Math.max(1, Math.abs(zeroY - yv));
+                    const cx = xOf(i) + offsetX;
+                    return (
+                      <rect
+                        key={i}
+                        x={Math.max(padL, Math.min(W - padR - bw, cx))}
+                        y={top}
+                        width={bw}
+                        height={bh}
+                        fill={s.color}
+                        opacity={0.82}
+                        rx={1.5}
+                      />
+                    );
+                  })}
+                </g>
+              );
+            }
 
           const paths: string[] = [];
           let cur = '';
@@ -364,7 +402,8 @@ export function SvgSeriesChart({
               ))}
             </g>
           );
-        })}
+          });
+        })()}
 
         {/* Hover line */}
         {hoverIdx !== null && labels[hoverIdx] !== undefined && (
