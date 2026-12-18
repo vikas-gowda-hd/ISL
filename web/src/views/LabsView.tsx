@@ -211,12 +211,18 @@ export function LabsView({ mode }: { mode: ExperienceMode }) {
                 </table>
               </div>
               <div className="lg:col-span-7 glass-panel rounded-2xl p-4">
-                <h2 className="text-sm font-semibold font-display text-[#E6EDF7] mb-2">
-                  Elevation vs. Local Skyline Mask
-                </h2>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">
+                    Elevation vs. Local Skyline Mask
+                  </h2>
+                  <span className="text-[11px] font-mono text-[#94A3B8]">
+                    {obsRes.selected_pass.peak_utc_display.split(' · ')[0]} · UTC
+                  </span>
+                </div>
                 {Object.entries(obsRes.curves)[0] && (
                   <SvgSeriesChart
                     labels={Object.entries(obsRes.curves)[0][1].times_utc.filter((_, i) => i % 10 === 0)}
+                    xTickFormatter={(lbl) => `${lbl.replace('T', ' ').slice(11, 19)}`}
                     series={[
                       {
                         label: 'Point A elevation',

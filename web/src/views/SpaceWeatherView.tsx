@@ -11,7 +11,7 @@ import { api } from '../lib/api';
 import type { AltitudeStudyResponse, ExperienceMode, SpaceEnvironmentResponse } from '../lib/types';
 
 export function SpaceWeatherView({ mode }: { mode: ExperienceMode }) {
-  const [source, setSource] = useState<'legacy' | 'modern'>('legacy');
+  const [source, setSource] = useState<'legacy' | 'modern'>('modern');
   const [lead, setLead] = useState(7);
   const [boostAlt, setBoostAlt] = useState(410);
   const [boostDv, setBoostDv] = useState(1.0);

@@ -127,28 +127,58 @@ def get_reviews(
 
 @router.get("/analytics/dynamics")
 def get_orbital_dynamics(
+    archive: Literal["modern", "assembly"] = Query(default="modern"),
     start_date: Optional[str] = Query(default=None),
     end_date: Optional[str] = Query(default=None),
 ):
-    df_orbit = load_legacy_csv("iss_historical_orbit.csv")
-    df_feat = load_legacy_csv("iss_historical_features.csv")
-    if df_orbit is None or df_feat is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Historical orbit/features CSV missing in data/processed/.",
-        )
+    import numpy as np
 
-    df_orbit["timestamp"] = pd.to_datetime(df_orbit["timestamp"], utc=True)
-    df_feat["timestamp"] = pd.to_datetime(df_feat["timestamp"], utc=True)
-
-    # Compute missing legacy rate columns on the fly (F6).
-    df_feat = df_feat.sort_values("timestamp").copy()
-    if "time_gap_days" in df_feat.columns:
-        dt_pos = df_feat["time_gap_days"].where(df_feat["time_gap_days"] > 0)
-        if "speed_rate_kmh_day" not in df_feat.columns and "velocity_kmh" in df_feat.columns:
-            df_feat["speed_rate_kmh_day"] = df_feat["velocity_kmh"].diff() / dt_pos
-        if "inclination_rate_deg_day" not in df_feat.columns and "inclination_deg" in df_feat.columns:
-            df_feat["inclination_rate_deg_day"] = df_feat["inclination_deg"].diff() / dt_pos
+    if archive == "modern":
+        d = get_study(False).df.copy()
+        d["timestamp"] = pd.to_datetime(d["stamp"], utc=True)
+        d = d.sort_values("timestamp").reset_index(drop=True)
+        mu = 398600.4418
+        r_e = 6378.137
+        sma_km = (mu * (d["period_s"] / (2.0 * np.pi)) ** 2) ** (1.0 / 3.0)
+        d["altitude_km"] = sma_km - r_e
+        d["velocity_kmh"] = np.sqrt(mu / sma_km) * 3600.0
+        d["inclination_deg"] = d["inclination"]
+        d["eccentricity"] = d["ecc"]
+        d["mean_motion_rev_day"] = 86400.0 / d["period_s"]
+        d["time_gap_days"] = d["gap_h"] / 24.0
+        dt_pos = d["time_gap_days"].where(d["time_gap_days"] > 0)
+        d["altitude_rate_km_day"] = d["altitude_km"].diff() / dt_pos
+        d["speed_rate_kmh_day"] = d["velocity_kmh"].diff() / dt_pos
+        d["inclination_rate_deg_day"] = d["inclination_deg"].diff() / dt_pos
+        df_orbit = d
+        df_feat = d
+        raw_tle_count = None
+        try:
+            from src.witness import DATA
+            orbits_path = DATA / "orbits.csv"
+            if orbits_path.is_file():
+                with orbits_path.open("r", encoding="utf-8") as f:
+                    raw_tle_count = max(0, sum(1 for _ in f) - 1)
+        except OSError:
+            raw_tle_count = None
+    else:
+        df_orbit = load_legacy_csv("iss_historical_orbit.csv")
+        df_feat = load_legacy_csv("iss_historical_features.csv")
+        if df_orbit is None or df_feat is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Historical orbit/features CSV missing in data/processed/.",
+            )
+        df_orbit["timestamp"] = pd.to_datetime(df_orbit["timestamp"], utc=True)
+        df_feat["timestamp"] = pd.to_datetime(df_feat["timestamp"], utc=True)
+        df_feat = df_feat.sort_values("timestamp").copy()
+        if "time_gap_days" in df_feat.columns:
+            dt_pos = df_feat["time_gap_days"].where(df_feat["time_gap_days"] > 0)
+            if "speed_rate_kmh_day" not in df_feat.columns and "velocity_kmh" in df_feat.columns:
+                df_feat["speed_rate_kmh_day"] = df_feat["velocity_kmh"].diff() / dt_pos
+            if "inclination_rate_deg_day" not in df_feat.columns and "inclination_deg" in df_feat.columns:
+                df_feat["inclination_rate_deg_day"] = df_feat["inclination_deg"].diff() / dt_pos
+        raw_tle_count = count_historical_raw_tles()
 
     sub_orbit = df_orbit
     sub_feat = df_feat
@@ -169,12 +199,13 @@ def get_orbital_dynamics(
 
     base_payload = {
         "run_id": get_run_id(),
-        "mode": "historical_orbital_dynamics",
+        "archive": archive,
+        "mode": "modern_orbital_dynamics" if archive == "modern" else "historical_orbital_dynamics",
         "computed_at_utc": format_utc_iso(datetime.now(timezone.utc)),
         "start_date": start_date,
         "end_date": end_date,
         "total_epochs": int(len(df_orbit)),
-        "raw_tle_count": count_historical_raw_tles(),
+        "raw_tle_count": raw_tle_count,
         "date_bounds": {
             "min": df_orbit["timestamp"].min().date().isoformat(),
             "max": df_orbit["timestamp"].max().date().isoformat(),
@@ -245,8 +276,9 @@ def get_orbital_dynamics(
 
 @router.get("/analytics/tles")
 def get_tle_explorer(
-    archive: Literal["legacy", "modern"] = Query(default="legacy"),
+    archive: Literal["legacy", "modern"] = Query(default="modern"),
     search: Optional[str] = Query(default=None),
+    sort: Literal["desc", "asc"] = Query(default="desc"),
     limit: int = Query(default=100, ge=1, le=2000),
     offset: int = Query(default=0, ge=0),
 ):
@@ -278,6 +310,10 @@ def get_tle_explorer(
         ].copy()
         time_col = "stamp"
 
+    df = df.assign(_sort_ts=pd.to_datetime(df[time_col], utc=True, errors="coerce")).sort_values(
+        "_sort_ts", ascending=(sort == "asc"), kind="stable"
+    ).drop(columns=["_sort_ts"]).reset_index(drop=True)
+
     if search:
         needle = search.strip().lower()
         mask = df.astype(str).apply(lambda col: col.str.lower().str.contains(needle, regex=False)).any(axis=1)
@@ -289,6 +325,7 @@ def get_tle_explorer(
         {
             "run_id": get_run_id(),
             "archive": archive,
+            "sort": sort,
             "mode": "tle_explorer",
             "computed_at_utc": format_utc_iso(datetime.now(timezone.utc)),
             "time_column": time_col,

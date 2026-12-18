@@ -142,16 +142,18 @@ export const api = {
     return getJson<ReviewsResponse>(`/api/reviews?${q}`);
   },
 
-  dynamics: (params: { start_date?: string; end_date?: string } = {}) => {
+  dynamics: (params: { archive?: 'modern' | 'assembly'; start_date?: string; end_date?: string } = {}) => {
     const q = new URLSearchParams();
+    if (params.archive) q.set('archive', params.archive);
     if (params.start_date) q.set('start_date', params.start_date);
     if (params.end_date) q.set('end_date', params.end_date);
     return getJson<DynamicsResponse>(`/api/analytics/dynamics${q.toString() ? `?${q}` : ''}`);
   },
 
-  tles: (params: { archive: 'legacy' | 'modern'; search?: string; limit?: number; offset?: number }) => {
+  tles: (params: { archive: 'legacy' | 'modern'; sort?: 'desc' | 'asc'; search?: string; limit?: number; offset?: number }) => {
     const q = new URLSearchParams({
       archive: params.archive,
+      sort: params.sort ?? 'desc',
       limit: String(params.limit ?? 100),
       offset: String(params.offset ?? 0),
     });

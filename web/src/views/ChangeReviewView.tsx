@@ -19,7 +19,7 @@ export function ChangeReviewView({
   mode: ExperienceMode;
   onJumpToReplay: (archive: 'assembly' | 'modern', updateIdx: number, minStepS: number) => void;
 }) {
-  const [archive, setArchive] = useState<'assembly' | 'modern'>('assembly');
+  const [archive, setArchive] = useState<'assembly' | 'modern'>('modern');
   const [minStepS, setMinStepS] = useState(0.25);
   const [cutoff, setCutoff] = useState(0.0);
   const [split, setSplit] = useState('All');
@@ -37,7 +37,7 @@ export function ChangeReviewView({
   useEffect(() => {
     let active = true;
     api
-      .reviews({ archive, min_step_s: minStepS, cutoff, split, category, limit: 1000 })
+      .reviews({ archive, min_step_s: minStepS, cutoff, split, category, limit: 3000 })
       .then((res) => {
         if (active) setReviews(res);
       })
@@ -52,7 +52,7 @@ export function ChangeReviewView({
   useEffect(() => {
     let active = true;
     api
-      .dynamics({ start_date: startDate || undefined, end_date: endDate || undefined })
+      .dynamics({ archive, start_date: startDate || undefined, end_date: endDate || undefined })
       .then((res) => {
         if (active) setDynamics(res);
       })
@@ -62,7 +62,13 @@ export function ChangeReviewView({
     return () => {
       active = false;
     };
-  }, [startDate, endDate]);
+  }, [archive, startDate, endDate]);
+
+  // Always sort timeline rows strictly ascending by epoch timestamp (independent of table sorting).
+  const timelineRows = useMemo(() => {
+    if (!reviews) return [];
+    return reviews.rows.slice().sort((a, b) => a.stamp.localeCompare(b.stamp));
+  }, [reviews]);
 
   const filteredRows = useMemo(() => {
     if (!reviews) return [];
@@ -233,12 +239,12 @@ export function ChangeReviewView({
           Isolation Forest Residual Score Timeline
         </h2>
         <SvgSeriesChart
-          labels={reviews.rows.slice().reverse().map((r) => r.stamp)}
+          labels={timelineRows.map((r) => r.stamp)}
           series={[
             {
               label: 'IF Residual Score',
               color: '#38BDF8',
-              values: reviews.rows.slice().reverse().map((r) => r.score),
+              values: timelineRows.map((r) => r.score),
             },
           ]}
           referenceLine={{ value: cutoff, color: '#F59E0B', label: `Cutoff ${cutoff.toFixed(2)}` }}
@@ -331,11 +337,14 @@ export function ChangeReviewView({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-sm font-semibold font-display text-[#E6EDF7]">
-              Legacy Orbital Dynamics Rate Derivatives (F6)
+              {archive === 'modern'
+                ? 'Modern 2024–26 Orbital Dynamics Rate Derivatives'
+                : 'Legacy 1998–99 Orbital Dynamics Rate Derivatives (F6)'}
             </h2>
             {dynamics && (
               <div className="text-[11px] font-mono text-[#94A3B8]">
-                {dynamics.total_epochs} retained epochs from {dynamics.raw_tle_count ?? '—'} raw TLEs · Range{' '}
+                {dynamics.total_epochs} retained epochs from {dynamics.raw_tle_count ?? '—'}{' '}
+                {archive === 'modern' ? 'unique TLEs' : 'raw TLEs'} · Range{' '}
                 {dynamics.date_bounds.min} to {dynamics.date_bounds.max}
               </div>
             )}

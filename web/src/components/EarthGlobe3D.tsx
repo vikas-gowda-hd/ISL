@@ -46,7 +46,7 @@ function drawWorldTexture(topo: Topology): THREE.CanvasTexture {
   ctx.fillRect(0, 0, w, h);
 
   // Subtle lat/lon graticule
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.12)';
   ctx.lineWidth = 1;
   for (let lat = -60; lat <= 60; lat += 30) {
     const y = ((90 - lat) / 180) * h;
@@ -110,13 +110,13 @@ function drawWorldTexture(topo: Topology): THREE.CanvasTexture {
   };
 
   if (topo.objects.land) {
-    renderGeo(topo.objects.land, '#13243B', '#38BDF8', 1.15);
+    renderGeo(topo.objects.land, '#18304F', '#4CC9F8', 1.25);
   }
   if (topo.objects.countries) {
-    renderGeo(topo.objects.countries, null, 'rgba(148, 163, 184, 0.25)', 0.7);
+    renderGeo(topo.objects.countries, null, 'rgba(148, 163, 184, 0.34)', 0.8);
   }
   if (topo.objects.coastlines) {
-    renderGeo(topo.objects.coastlines, null, 'rgba(56, 189, 248, 0.55)', 1.0);
+    renderGeo(topo.objects.coastlines, null, 'rgba(76, 201, 248, 0.68)', 1.15);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -248,10 +248,10 @@ export function EarthGlobe3D({
           vec3 baseColor = uHasMap > 0.5 ? texture2D(uMap, vUv).rgb : vec3(0.05, 0.09, 0.16);
           float ndl = dot(normalize(vNormalWorld), normalize(uSunDir));
           float dayFactor = smoothstep(-0.18, 0.22, ndl);
-          vec3 nightColor = baseColor * 0.42;
-          vec3 dayColor = baseColor * 1.18 + vec3(0.03, 0.06, 0.10);
+          vec3 nightColor = baseColor * 0.72 + vec3(0.025, 0.045, 0.075);
+          vec3 dayColor = baseColor * 1.24 + vec3(0.04, 0.08, 0.13);
           vec3 color = mix(nightColor, dayColor, dayFactor);
-          float termBand = exp(-pow(ndl * 7.0, 2.0)) * 0.16;
+          float termBand = exp(-pow(ndl * 7.0, 2.0)) * 0.20;
           color += vec3(0.22, 0.74, 0.97) * termBand;
           gl_FragColor = vec4(color, 1.0);
         }

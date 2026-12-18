@@ -358,9 +358,9 @@ export function MissionControlView({
       </aside>
 
       {/* Bottom-left Station Switcher */}
-      <div className="absolute bottom-4 left-4 z-20 flex flex-col gap-2 max-w-[320px]">
+      <div className="absolute bottom-4 left-4 z-20 flex flex-col gap-2 max-w-[calc(100vw-2rem)]">
         {customOpen && (
-          <div className="glass-panel rounded-xl p-3 flex flex-col gap-2 panel-enter">
+          <div className="glass-panel rounded-xl p-3 flex flex-col gap-2 panel-enter w-[300px]">
             <div className="text-[10px] uppercase tracking-wider font-semibold text-[#94A3B8]">
               Custom WGS-84 Station
             </div>
@@ -393,14 +393,14 @@ export function MissionControlView({
             </button>
           </div>
         )}
-        <div className="glass-panel rounded-full px-2 py-1.5 flex items-center gap-1 flex-wrap">
-          <MapPin className="w-3.5 h-3.5 text-[#D4AF37] ml-1.5" />
+        <div className="glass-panel rounded-full px-2 py-1.5 flex items-center gap-0.5 flex-nowrap whitespace-nowrap w-fit">
+          <MapPin className="w-3.5 h-3.5 text-[#D4AF37] ml-1 mr-0.5 shrink-0" />
           {stations.map((s) => (
             <button
               key={s.id}
               type="button"
               onClick={() => onSelectStation({ name: s.name, lat: s.lat, lon: s.lon, alt_m: s.alt_m })}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-medium snap-control ${
+              className={`px-2 py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 snap-control ${
                 activeStation.name === s.name
                   ? 'bg-[#2F2608] text-[#F5E193] border border-[#D4AF37]/50'
                   : 'text-[#94A3B8] hover:text-[#E6EDF7]'
@@ -412,15 +412,16 @@ export function MissionControlView({
           <button
             type="button"
             onClick={() => setCustomOpen((o) => !o)}
-            className="px-2 py-1 rounded-full text-[11px] text-[#94A3B8] hover:text-[#E6EDF7] snap-control"
+            className="px-2 py-1 rounded-full text-[11px] text-[#94A3B8] hover:text-[#E6EDF7] whitespace-nowrap shrink-0 snap-control"
             title="Custom WGS-84 coordinates"
           >
             Custom
           </button>
+          <div className="h-4 w-px bg-[#1F2D40] mx-0.5 shrink-0" />
           <button
             type="button"
             onClick={useGeolocation}
-            className="p-1.5 rounded-full text-[#94A3B8] hover:text-[#38BDF8] snap-control"
+            className="p-1.5 rounded-full text-[#94A3B8] hover:text-[#38BDF8] shrink-0 snap-control"
             title="Use browser location"
             aria-label="Use browser location"
           >

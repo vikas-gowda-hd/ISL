@@ -13,8 +13,8 @@ const STEPS = [
     title: '2. Silent Shifts',
     tag: 'Step 2 of 4',
     summary:
-      'An AI anomaly detector (Isolation Forest) checks combinations of orbit elements and space weather. Orbit Witness runs an independent period-step rule alongside it to catch updates the model did not flag.',
-    metric: 'Baseline locked: 12 features · 56 / 935 legacy flags',
+      'An AI anomaly detector (Isolation Forest) checks combinations of orbit elements and space weather across 2024–2026 solutions. Orbit Witness runs an independent period-step rule alongside it to catch updates the model did not flag.',
+    metric: 'Modern archive: 2,870 scored transitions (2024 fit · 2025 cal · 2026 test)',
   },
   {
     title: '3. 30-Second Camera Test',
@@ -35,10 +35,12 @@ const STEPS = [
 export function OnboardingModal({
   open,
   onClose,
+  onExplore2026Replay,
   onTry1998Replay,
 }: {
   open: boolean;
   onClose: () => void;
+  onExplore2026Replay: () => void;
   onTry1998Replay: () => void;
 }) {
   const [step, setStep] = useState(0);
@@ -248,17 +250,29 @@ export function OnboardingModal({
               <ChevronRight className="w-3.5 h-3.5" />
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              onClose();
-              onTry1998Replay();
-            }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2F2608] text-[#F5E193] border border-[#D4AF37] text-xs font-semibold hover:bg-[#D4AF37] hover:text-[#1C1600] snap-control"
-          >
-            Try the 1998 Shift Live
-            <ArrowRight className="w-3.5 h-3.5" />
-          </button>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onTry1998Replay();
+              }}
+              className="text-xs font-medium text-[#94A3B8] hover:text-[#38BDF8] underline underline-offset-4 snap-control"
+            >
+              Or view 1998 Shift Case
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onExplore2026Replay();
+              }}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#2F2608] text-[#F5E193] border border-[#D4AF37] text-xs font-semibold hover:bg-[#D4AF37] hover:text-[#1C1600] snap-control"
+            >
+              Explore 2026 Pass Replay
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </div>

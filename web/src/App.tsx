@@ -119,6 +119,11 @@ export default function App() {
     ? `SGP4 API · ${packet?.tle_source_kind === 'live' ? 'Live' : 'Cached'}${latencyMs !== null ? ` · ${latencyMs}ms` : ''}${tleAge !== null ? ` · TLE ${tleAge.toFixed(0)}h` : ''}`
     : 'API Reconnecting…';
 
+  const explore2026 = () => {
+    setJumpTarget({ archive: 'modern', autoPlay: true, nonce: Date.now() });
+    setWorkspace('replay');
+  };
+
   const jumpTo1998 = () => {
     setJumpTarget({ archive: 'assembly', autoPlay: true, nonce: Date.now() });
     setWorkspace('replay');
@@ -319,6 +324,7 @@ export default function App() {
       <OnboardingModal
         open={tourOpen}
         onClose={() => setTourOpen(false)}
+        onExplore2026Replay={explore2026}
         onTry1998Replay={jumpTo1998}
       />
     </div>

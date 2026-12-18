@@ -203,15 +203,31 @@ def test_reviews_dynamic_cutoff_and_tle_explorer(client):
 
     tles = _strict_json(client.get("/api/analytics/tles?archive=modern&limit=10&search=25544"))
     assert tles["total"] > 0 and len(tles["rows"]) == 10
+    # Default sort is newest-first (descending by epoch).
+    assert tles["sort"] == "desc"
+    assert str(tles["rows"][0]["stamp"]).startswith("2026-12")
+    assert tles["rows"][0]["stamp"] >= tles["rows"][-1]["stamp"]
 
 
 def test_analytics_dynamics_rates_and_empty_window(client):
-    empty = _strict_json(client.get("/api/analytics/dynamics?start_date=1999-06-25&end_date=1999-06-25"))
+    modern = _strict_json(client.get("/api/analytics/dynamics?archive=modern"))
+    assert modern["archive"] == "modern"
+    assert modern["empty"] is False
+    assert modern["date_bounds"]["min"].startswith("2024")
+    assert modern["date_bounds"]["max"].startswith("2026-12")
+    assert "altitude_rate_km_day" in modern["rate_series"][0]
+    assert "speed_rate_kmh_day" in modern["rate_series"][0]
+    assert "inclination_rate_deg_day" in modern["rate_series"][0]
+    assert "time_gap_days" in modern["rate_series"][0]
+
+    empty = _strict_json(
+        client.get("/api/analytics/dynamics?archive=assembly&start_date=1999-06-25&end_date=1999-06-25")
+    )
     assert empty["empty"] is True
     assert empty["summary"]["mean_altitude_km"] is None
     assert empty["orbit_series"] == []
 
-    full = _strict_json(client.get("/api/analytics/dynamics"))
+    full = _strict_json(client.get("/api/analytics/dynamics?archive=assembly"))
     assert full["empty"] is False
     assert full["summary"]["epochs"] == 936
     assert "speed_rate_kmh_day" in full["rate_series"][0]

@@ -126,6 +126,7 @@ export function SvgSeriesChart({
   yUnit = '',
   referenceLine,
   xTickCount = 5,
+  xTickFormatter,
 }: {
   labels: string[];
   series: SeriesConfig[];
@@ -133,12 +134,13 @@ export function SvgSeriesChart({
   yUnit?: string;
   referenceLine?: { value: number; color: string; label?: string };
   xTickCount?: number;
+  xTickFormatter?: (label: string) => string;
 }) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
   const W = 720;
   const H = height;
   const padL = 56;
-  const padR = 16;
+  const padR = 24;
   const padT = 18;
   const padB = 28;
   const cw = W - padL - padR;
@@ -172,8 +174,50 @@ export function SvgSeriesChart({
   const yOf = (v: number) => padT + ch - ((v - yMin) / (yMax - yMin)) * ch;
 
   const yTicks = 4;
-  const xStep = Math.max(1, Math.floor((labels.length - 1) / Math.max(1, xTickCount - 1)));
   const zeroY = Math.min(padT + ch, Math.max(padT, yOf(0)));
+
+  // Detect single-day ISO timestamps so ticks automatically show HH:MM:SS instead of repeating the date.
+  const isoDaySet = new Set(
+    labels
+      .filter((lbl) => /^\d{4}-\d{2}-\d{2}/.test(lbl))
+      .map((lbl) => lbl.slice(0, 10)),
+  );
+  const singleDayIso = isoDaySet.size === 1 && labels.every((lbl) => /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(lbl));
+
+  const formatTick = (lbl: string) => {
+    if (xTickFormatter) return xTickFormatter(lbl);
+    if (singleDayIso) return `${lbl.replace('T', ' ').slice(11, 16)} UTC`;
+    if (/^\d{4}-\d{2}-\d{2}/.test(lbl)) return lbl.slice(0, 10);
+    return lbl;
+  };
+
+  // Evenly spaced tick indices with minimum 78px collision clearance (always keeping first and last).
+  const tickIndices: number[] = [];
+  if (labels.length === 1) {
+    tickIndices.push(0);
+  } else {
+    const target = Math.max(2, Math.min(xTickCount, labels.length));
+    const candidates: number[] = [];
+    for (let k = 0; k < target; k++) {
+      const idx = Math.round((k * (labels.length - 1)) / (target - 1));
+      if (!candidates.includes(idx)) candidates.push(idx);
+    }
+    const lastIdx = labels.length - 1;
+    const minGapPx = 78;
+    for (let c = 0; c < candidates.length; c++) {
+      const idx = candidates[c];
+      if (idx === 0 || idx === lastIdx) {
+        tickIndices.push(idx);
+        continue;
+      }
+      const prevX = xOf(tickIndices[tickIndices.length - 1]);
+      const curX = xOf(idx);
+      const lastX = xOf(lastIdx);
+      if (curX - prevX >= minGapPx && lastX - curX >= minGapPx) {
+        tickIndices.push(idx);
+      }
+    }
+  }
 
   return (
     <div className="relative w-full">
@@ -209,21 +253,22 @@ export function SvgSeriesChart({
           );
         })}
 
-        {/* X axis ticks */}
-        {labels.map((lbl, i) => {
-          if (i % xStep !== 0 && i !== labels.length - 1) return null;
-          const short = lbl.replace('T', ' ').slice(0, 10);
+        {/* Non-overlapping X axis ticks */}
+        {tickIndices.map((i) => {
+          const lbl = labels[i];
+          const isFirst = i === 0;
+          const isLast = i === labels.length - 1;
           return (
             <text
               key={`${lbl}-${i}`}
               x={xOf(i)}
               y={H - 8}
-              textAnchor={i === 0 ? 'start' : i === labels.length - 1 ? 'end' : 'middle'}
+              textAnchor={isFirst ? 'start' : isLast ? 'end' : 'middle'}
               fill="#64748B"
               fontSize={10}
               fontFamily="JetBrains Mono, monospace"
             >
-              {short}
+              {formatTick(lbl)}
             </text>
           );
         })}
