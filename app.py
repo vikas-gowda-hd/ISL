@@ -60,7 +60,6 @@ if __name__ == "__main__" and os.environ.get("_ORBIT_WITNESS_STREAMLIT_LAUNCHED"
 
 from html import escape
 import json
-import math
 import warnings
 import pandas as pd
 import streamlit as st
@@ -486,13 +485,16 @@ def get_model_metadata():
         return json.load(f)
 
 
+from src.ephemeris_helpers import (
+    compute_dynamic_elements,
+    count_historical_raw_tles as _count_historical_raw_tles_pure,
+    split_antimeridian_track as _split_antimeridian_track,
+)
+
+
 @st.cache_data(ttl=600, show_spinner=False)
 def count_historical_raw_tles():
-    path = "data/raw/historical_tle/iss_historical_tle.txt"
-    if not os.path.exists(path):
-        return None
-    with open(path, "r", encoding="utf-8") as f:
-        return sum(1 for ln in f if ln.strip().startswith("1 "))
+    return _count_historical_raw_tles_pure()
 
 @st.cache_resource(show_spinner=False)
 def get_orbit_engine_imports():
@@ -507,71 +509,7 @@ def get_orbit_engine_imports():
         compute_elevation_profile, GROUND_STATIONS,
     )
 
-# ---------------------------------------------------------------------------
-# Helper: Compute Dynamic Orbital Elements & Metrics from Satellite Model
-# ---------------------------------------------------------------------------
-def compute_dynamic_elements(sat):
-    """
-    Computes true dynamic orbital parameters from the SGP4 satellite model.
-    Earth standard gravitational parameter mu = 398600.4418 km^3/s^2.
-    WGS84 equatorial radius R_E = 6378.137 km.
-    """
-    model = sat.model
-    # Kozai mean motion in radians per second:
-    n_rad_s = model.no_kozai / 60.0
-    mean_motion_rev_day = model.no_kozai * 1440.0 / (2.0 * math.pi)
-    period_min = 1440.0 / mean_motion_rev_day if mean_motion_rev_day > 0 else 0.0
-
-    # Semi-major axis from Kepler's Third Law: a = (mu / n^2)^(1/3)
-    if n_rad_s > 0:
-        semi_major_axis_km = (398600.4418 / (n_rad_s ** 2)) ** (1.0 / 3.0)
-    else:
-        semi_major_axis_km = 6790.0
-
-    eccentricity = float(model.ecco)
-    inclination_deg = math.degrees(model.inclo)
-    raan_deg = math.degrees(model.nodeo)
-    argp_deg = math.degrees(model.argpo)
-    bstar = float(model.bstar)
-
-    r_earth = 6378.137
-    perigee_alt_km = semi_major_axis_km * (1.0 - eccentricity) - r_earth
-    apogee_alt_km  = semi_major_axis_km * (1.0 + eccentricity) - r_earth
-    mean_alt_km    = semi_major_axis_km - r_earth
-
-    return {
-        "mean_motion_rev_day": mean_motion_rev_day,
-        "period_min": period_min,
-        "semi_major_axis_km": semi_major_axis_km,
-        "eccentricity": eccentricity,
-        "inclination_deg": inclination_deg,
-        "raan_deg": raan_deg,
-        "argp_deg": argp_deg,
-        "bstar": bstar,
-        "perigee_alt_km": perigee_alt_km,
-        "apogee_alt_km": apogee_alt_km,
-        "mean_alt_km": mean_alt_km,
-    }
-
-
-def _split_antimeridian_track(lats, lons, texts=None):
-    """Insert None breaks wherever consecutive longitudes jump across the antimeridian (±180°)."""
-    lats_list = list(lats)
-    lons_list = list(lons)
-    texts_list = list(texts) if texts is not None else None
-    out_lat, out_lon = [], []
-    out_txt = [] if texts_list is not None else None
-    for i, (la, lo) in enumerate(zip(lats_list, lons_list)):
-        if i > 0 and lo is not None and lons_list[i - 1] is not None and abs(lo - lons_list[i - 1]) > 180.0:
-            out_lat.append(None)
-            out_lon.append(None)
-            if out_txt is not None:
-                out_txt.append(None)
-        out_lat.append(la)
-        out_lon.append(lo)
-        if out_txt is not None:
-            out_txt.append(texts_list[i])
-    return (out_lat, out_lon, out_txt) if out_txt is not None else (out_lat, out_lon)
+# Pure orbital helpers imported from src.ephemeris_helpers
 
 
 def _render_tle_freshness_bar(tle_source: str, epoch_dt: datetime, calc_utc: datetime, key_suffix: str):

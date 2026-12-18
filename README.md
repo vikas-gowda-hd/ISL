@@ -16,7 +16,29 @@ Open **OrbitWitness-Demo.html** in Chrome, Firefox or Edge. It works offline wit
 
 > Our tracker asks whether an orbit update changes an observer’s decision. We compare the AI flags with an independent rule, replay a pass with and without the update, then measure how much of a planned camera slot overlaps a later estimate. The chart shows where the decision mattered. The benchmark shows how often that pattern held across the archive.
 
-## Run the complete application
+## 3D Interactive Web App (FastAPI + Three.js)
+
+Orbit Witness also ships a full-stack interactive 3D web interface in `web/` powered by the FastAPI + 1 Hz WebSocket backend (`api/`), rendering an offline `world_110m.json` Three.js globe with zero external CDNs and zero mocked science.
+
+| Task | Linux or macOS terminal | Windows Command Prompt |
+| --- | --- | --- |
+| Offline single-port launch (recommended) | `bash run.sh --web --offline` | `run.bat --web --offline` |
+| Live TLE mode (single-port) | `bash run.sh --web` | `run.bat --web` |
+| Custom port | `bash run.sh --web --offline --port 8080` | `run.bat --web --offline --port 8080` |
+| Two-terminal dev mode | `bash run.sh --web-dev --offline` (or see below) | Terminal 1: `uvicorn` / Terminal 2: `npm --prefix web run dev` |
+
+Open [the 3D mission control console](http://127.0.0.1:8000) after `--web` builds `web/dist/` automatically (requires Node.js/npm for first-time build). For manual two-terminal development:
+
+```bash
+# Terminal 1 (FastAPI + 1 Hz WebSocket)
+ORBIT_OFFLINE=1 .venv/bin/uvicorn api.server:app --host 127.0.0.1 --port 8000
+# Terminal 2 (Vite dev server proxying /api, /ws, /static)
+npm --prefix web run dev
+```
+
+*(API packages live separately in `requirements-api.txt` so `requirements.txt` and `scripts/ready.py` remain pinned and green.)*
+
+## Run the complete application (Streamlit Console)
 
 Use a 64-bit **CPython 3.12** installation with venv, or uv. Extract the ZIP first. First setup needs internet for Python packages, including a local JPL ephemeris. Launchers create a project-local .venv. No database, GPU, API key or new account is needed. The research pages use the included snapshots. Live retrieval runs only on pages that request current elements.
 

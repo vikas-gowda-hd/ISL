@@ -1,0 +1,7 @@
+# FastAPI backend layer dependencies (separate from requirements.txt so scripts/ready.py stays green)
+-r requirements.txt
+fastapi==0.168.3
+uvicorn[standard]==0.58.0
+httpx==0.29.0
+websockets==17.4
+pydantic==2.14.4
