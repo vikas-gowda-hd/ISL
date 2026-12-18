@@ -25,6 +25,7 @@ if errorlevel 1 (
 )
 set "MODE=app"
 set "PORT=8501"
+set "WEB_PORT=8000"
 set "EXTRA="
 :parse_args
 if "%~1"=="" goto dispatch
@@ -40,6 +41,27 @@ if /I "%~1"=="--test" (
 )
 if /I "%~1"=="--benchmark" (
   set "MODE=benchmark"
+  shift
+  goto parse_args
+)
+if /I "%~1"=="--web" (
+  set "MODE=web"
+  shift
+  goto parse_args
+)
+if /I "%~1"=="--port" (
+  if "%~2"=="" (
+    echo Missing value for --port
+    goto failed
+  )
+  set "WEB_PORT=%~2"
+  shift
+  shift
+  goto parse_args
+)
+set "ARG=%~1"
+if /I "!ARG:~0,7!"=="--port=" (
+  set "WEB_PORT=!ARG:~7!"
   shift
   goto parse_args
 )
@@ -64,8 +86,27 @@ goto parse_args
 :dispatch
 if "%MODE%"=="test" goto tests
 if "%MODE%"=="benchmark" goto benchmark
+if "%MODE%"=="web" goto web
 echo Open http://127.0.0.1:%PORT% in a browser
 "%PY%" -m streamlit run app.py --server.address 127.0.0.1 --server.headless false %EXTRA%
+if errorlevel 1 goto failed
+exit /b 0
+:web
+"%PY%" -c "import fastapi, uvicorn, websockets" >nul 2>&1
+if errorlevel 1 (
+  "%PY%" -m pip install -r requirements-api.txt
+  if errorlevel 1 goto failed
+)
+if not exist "web\node_modules" (
+  call npm --prefix web install
+  if errorlevel 1 goto failed
+)
+if not exist "web\dist\index.html" (
+  call npm --prefix web run build
+  if errorlevel 1 goto failed
+)
+echo Open http://127.0.0.1:%WEB_PORT% in a browser
+"%PY%" -m uvicorn api.server:app --host 127.0.0.1 --port %WEB_PORT% %EXTRA%
 if errorlevel 1 goto failed
 exit /b 0
 :tests

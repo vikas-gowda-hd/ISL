@@ -7,8 +7,9 @@ import json
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
 
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from api.routes import ephemeris, labs, replay, reviews, weather
@@ -68,6 +69,14 @@ app.include_router(labs.router)
 _STATIC_DIR = ROOT / "static"
 if _STATIC_DIR.is_dir():
     app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
+
+_WEB_DIST_DIR = ROOT / "web" / "dist"
+_WEB_INDEX = _WEB_DIST_DIR / "index.html"
+_WEB_ASSETS = _WEB_DIST_DIR / "assets"
+if _WEB_ASSETS.is_dir():
+    app.mount("/assets", StaticFiles(directory=str(_WEB_ASSETS)), name="assets")
+
+_RESERVED_PREFIXES = ("api", "ws", "static", "docs", "redoc", "openapi.json", "assets")
 
 
 @app.get("/api/health")
@@ -209,3 +218,37 @@ async def ws_iss_live(
                 await websocket.send_json({"warning": "Ignored malformed control message."})
     except WebSocketDisconnect:
         return
+
+
+@app.get("/")
+def serve_root():
+    if _WEB_INDEX.is_file():
+        return FileResponse(str(_WEB_INDEX), media_type="text/html")
+    return json_safe_response(
+        {
+            "service": "Orbit Witness API",
+            "status": "ok",
+            "run_id": get_run_id(),
+            "frontend_hint": (
+                "Built frontend not found at web/dist/index.html. "
+                "Run 'npm --prefix web run build' for single-port serving, "
+                "or 'npm --prefix web run dev' for live dev mode."
+            ),
+            "docs": "/docs",
+            "health": "/api/health",
+        }
+    )
+
+
+@app.get("/{full_path:path}")
+def serve_spa_fallback(full_path: str):
+    head = full_path.split("/", 1)[0]
+    if head in _RESERVED_PREFIXES:
+        raise HTTPException(status_code=404, detail="Not Found")
+    if _WEB_DIST_DIR.is_dir():
+        candidate = (_WEB_DIST_DIR / full_path).resolve()
+        if candidate.is_relative_to(_WEB_DIST_DIR.resolve()) and candidate.is_file():
+            return FileResponse(str(candidate))
+    if _WEB_INDEX.is_file():
+        return FileResponse(str(_WEB_INDEX), media_type="text/html")
+    raise HTTPException(status_code=404, detail="Not Found")

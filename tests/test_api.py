@@ -67,6 +67,26 @@ def test_health_and_stations(client):
     assert "land" in world["objects"]
 
 
+def test_single_port_spa_serving_and_api_404(client):
+    web_index = ROOT / "web" / "dist" / "index.html"
+    root_resp = client.get("/")
+    assert root_resp.status_code == 200
+    if web_index.is_file():
+        assert "text/html" in root_resp.headers["content-type"]
+        assert "Orbit Witness" in root_resp.text
+        spa_resp = client.get("/pass-replay")
+        assert spa_resp.status_code == 200
+        assert "text/html" in spa_resp.headers["content-type"]
+    else:
+        body = root_resp.json()
+        assert "frontend_hint" in body
+
+    miss = client.get("/api/does-not-exist")
+    assert miss.status_code == 404
+    assert "application/json" in miss.headers["content-type"]
+    assert miss.json()["detail"] == "Not Found"
+
+
 def test_ws_iss_live_and_control_message(client):
     with client.websocket_connect("/ws/iss-live?lat=12.9716&lon=77.5946&alt_m=920&speed=1") as ws:
         frame = json.loads(
