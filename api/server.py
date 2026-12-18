@@ -9,6 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from api.routes import ephemeris, labs, replay, reviews, weather
 from api.schemas import json_safe_response, to_json_safe
@@ -28,6 +29,7 @@ from src.ephemeris_helpers import (
 )
 from src.geometry import BENGALURU, SITES, epoch, parse, utc
 from src.orbit_engine import GROUND_STATIONS
+from src.witness import ROOT
 
 ALLOWED_ORIGINS = [
     "http://localhost:3000",
@@ -62,6 +64,10 @@ app.include_router(replay.router)
 app.include_router(reviews.router)
 app.include_router(weather.router)
 app.include_router(labs.router)
+
+_STATIC_DIR = ROOT / "static"
+if _STATIC_DIR.is_dir():
+    app.mount("/static", StaticFiles(directory=str(_STATIC_DIR)), name="static")
 
 
 @app.get("/api/health")

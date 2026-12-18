@@ -62,6 +62,10 @@ def test_health_and_stations(client):
     assert stations["default"]["alt_m"] == 920.0
     assert len(stations["stations"]) >= 3
 
+    world = _strict_json(client.get("/static/world_110m.json"))
+    assert world["type"] == "Topology"
+    assert "land" in world["objects"]
+
 
 def test_ws_iss_live_and_control_message(client):
     with client.websocket_connect("/ws/iss-live?lat=12.9716&lon=77.5946&alt_m=920&speed=1") as ws:
